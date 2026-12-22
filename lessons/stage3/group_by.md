@@ -4,31 +4,30 @@
 
 An aggregate gives one value for all the rows. Linh wants one value per city, per status, per guest.
 
-`GROUP BY status` sorts the rows into one pile per status. Each aggregate then runs once per pile, and each pile becomes one row of the result. Each pile is a **group**.
-
-![Ten bookings, 205 to 214. WHERE guests >= 2 stops three of them. GROUP BY status sorts the other seven into piles: completed 4, confirmed 2, cancelled 1. HAVING COUNT(*) >= 2 stops the cancelled pile. The result has two rows.](../../images/stage3/group_by/01_piles.png)
-
-Here is the picture as a query:
+`GROUP BY city_id` sorts the rows into one pile per city. Each aggregate then runs once per pile, and each pile becomes one row of the result. Each pile is a **group**.
 
 ```sql
-SELECT status, COUNT(*) AS bookings
-FROM bookings
-WHERE id BETWEEN 205 AND 214
-  AND guests >= 2
-GROUP BY status
-HAVING COUNT(*) >= 2
-ORDER BY status;
+SELECT city_id, COUNT(*) AS listings
+FROM listings
+GROUP BY city_id
+ORDER BY city_id;
 ```
 
 ```text
-┌───────────┬──────────┐
-│  status   │ bookings │
-│  varchar  │  int64   │
-├───────────┼──────────┤
-│ completed │        4 │
-│ confirmed │        2 │
-└───────────┴──────────┘
+┌─────────┬──────────┐
+│ city_id │ listings │
+│  int32  │  int64   │
+├─────────┼──────────┤
+│       1 │        5 │
+│       2 │        4 │
+│       3 │        5 │
+│       4 │        4 │
+│       5 │        3 │
+│       6 │        3 │
+└─────────┴──────────┘
 ```
+
+The 24 listings became 6 rows, one per city that has listings.
 
 ## The rule
 
@@ -72,7 +71,35 @@ LINE 3: WHERE COUNT(*) > 5
               ^^^^^^^^
 ```
 
-One query often needs both. Which cities have at least 4 active listings?
+![Ten bookings, 205 to 214. WHERE guests >= 2 stops three of them. GROUP BY status sorts the other seven into piles: completed 4, confirmed 2, cancelled 1. HAVING COUNT(*) >= 2 stops the cancelled pile. The result has two rows.](../../images/stage3/group_by/01_piles.png)
+
+Here is one query with both, on ten bookings:
+
+```sql
+SELECT status, COUNT(*) AS bookings
+FROM bookings
+WHERE id BETWEEN 205 AND 214
+  AND guests >= 2
+GROUP BY status
+HAVING COUNT(*) >= 2
+ORDER BY status;
+```
+
+```text
+┌───────────┬──────────┐
+│  status   │ bookings │
+│  varchar  │  int64   │
+├───────────┼──────────┤
+│ completed │        4 │
+│ confirmed │        2 │
+└───────────┴──────────┘
+```
+
+- `WHERE guests >= 2` is the first gate. It stops bookings 206, 211 and 213, which have 1 guest.
+- `GROUP BY status` sorts the other seven into three piles.
+- `HAVING COUNT(*) >= 2` is the second gate. It stops the cancelled pile, which holds one booking.
+
+Here is another. It uses both too. Which cities have at least 4 active listings?
 
 ```sql
 SELECT city_id,

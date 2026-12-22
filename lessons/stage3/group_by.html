@@ -14,25 +14,25 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 <h1>GROUP BY and HAVING</h1>
 <h2>One pile per value</h2>
 <p>An aggregate gives one value for all the rows. Linh wants one value per city, per status, per guest.</p>
-<p><code>GROUP BY status</code> sorts the rows into one pile per status. Each aggregate then runs once per pile, and each pile becomes one row of the result. Each pile is a <strong>group</strong>.</p>
-<p><img alt="Ten bookings, 205 to 214. WHERE guests &gt;= 2 stops three of them. GROUP BY status sorts the other seven into piles: completed 4, confirmed 2, cancelled 1. HAVING COUNT(*) &gt;= 2 stops the cancelled pile. The result has two rows." src="../../images/stage3/group_by/01_piles.png" /></p>
-<p>Here is the picture as a query:</p>
-<pre><code class="language-sql">SELECT status, COUNT(*) AS bookings
-FROM bookings
-WHERE id BETWEEN 205 AND 214
-  AND guests &gt;= 2
-GROUP BY status
-HAVING COUNT(*) &gt;= 2
-ORDER BY status;
+<p><code>GROUP BY city_id</code> sorts the rows into one pile per city. Each aggregate then runs once per pile, and each pile becomes one row of the result. Each pile is a <strong>group</strong>.</p>
+<pre><code class="language-sql">SELECT city_id, COUNT(*) AS listings
+FROM listings
+GROUP BY city_id
+ORDER BY city_id;
 </code></pre>
-<pre><code class="language-text">┌───────────┬──────────┐
-│  status   │ bookings │
-│  varchar  │  int64   │
-├───────────┼──────────┤
-│ completed │        4 │
-│ confirmed │        2 │
-└───────────┴──────────┘
+<pre><code class="language-text">┌─────────┬──────────┐
+│ city_id │ listings │
+│  int32  │  int64   │
+├─────────┼──────────┤
+│       1 │        5 │
+│       2 │        4 │
+│       3 │        5 │
+│       4 │        4 │
+│       5 │        3 │
+│       6 │        3 │
+└─────────┴──────────┘
 </code></pre>
+<p>The 24 listings became 6 rows, one per city that has listings.</p>
 <h2>The rule</h2>
 <p>Every column in <code>SELECT</code> must be in <code>GROUP BY</code> or inside an aggregate.</p>
 <p>A pile holds many users, so this query has no single <code>user_id</code> to show for it:</p>
@@ -60,7 +60,30 @@ GROUP BY status;
 LINE 3: WHERE COUNT(*) &gt; 5
               ^^^^^^^^
 </code></pre>
-<p>One query often needs both. Which cities have at least 4 active listings?</p>
+<p><img alt="Ten bookings, 205 to 214. WHERE guests &gt;= 2 stops three of them. GROUP BY status sorts the other seven into piles: completed 4, confirmed 2, cancelled 1. HAVING COUNT(*) &gt;= 2 stops the cancelled pile. The result has two rows." src="../../images/stage3/group_by/01_piles.png" /></p>
+<p>Here is one query with both, on ten bookings:</p>
+<pre><code class="language-sql">SELECT status, COUNT(*) AS bookings
+FROM bookings
+WHERE id BETWEEN 205 AND 214
+  AND guests &gt;= 2
+GROUP BY status
+HAVING COUNT(*) &gt;= 2
+ORDER BY status;
+</code></pre>
+<pre><code class="language-text">┌───────────┬──────────┐
+│  status   │ bookings │
+│  varchar  │  int64   │
+├───────────┼──────────┤
+│ completed │        4 │
+│ confirmed │        2 │
+└───────────┴──────────┘
+</code></pre>
+<ul>
+<li><code>WHERE guests &gt;= 2</code> is the first gate. It stops bookings 206, 211 and 213, which have 1 guest.</li>
+<li><code>GROUP BY status</code> sorts the other seven into three piles.</li>
+<li><code>HAVING COUNT(*) &gt;= 2</code> is the second gate. It stops the cancelled pile, which holds one booking.</li>
+</ul>
+<p>Here is another. It uses both too. Which cities have at least 4 active listings?</p>
 <pre><code class="language-sql">SELECT city_id,
        COUNT(*) AS listings,
        MAX(price_per_night) AS top_price

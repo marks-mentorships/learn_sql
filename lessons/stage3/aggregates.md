@@ -17,17 +17,17 @@ An **aggregate** is a function that turns many rows into one value. You will use
 ```sql
 SELECT MIN(price_per_night) AS cheapest,
        MAX(price_per_night) AS dearest,
-       SUM(max_guests) AS beds
+       SUM(max_guests) AS guest_places
 FROM listings;
 ```
 
 ```text
-┌───────────────┬───────────────┬────────┐
-│   cheapest    │    dearest    │  beds  │
-│ decimal(10,2) │ decimal(10,2) │ int128 │
-├───────────────┼───────────────┼────────┤
-│         12.00 │        210.00 │     81 │
-└───────────────┴───────────────┴────────┘
+┌───────────────┬───────────────┬──────────────┐
+│   cheapest    │    dearest    │ guest_places │
+│ decimal(10,2) │ decimal(10,2) │    int128    │
+├───────────────┼───────────────┼──────────────┤
+│         12.00 │        210.00 │           81 │
+└───────────────┴───────────────┴──────────────┘
 ```
 
 24 rows went in. One row came out.
@@ -115,18 +115,18 @@ Hai Phong is city 7. It has no listings. Ask for totals anyway:
 
 ```sql
 SELECT COUNT(*) AS listings,
-       SUM(max_guests) AS beds
+       SUM(max_guests) AS guest_places
 FROM listings
 WHERE city_id = 7;
 ```
 
 ```text
-┌──────────┬────────┐
-│ listings │  beds  │
-│  int64   │ int128 │
-├──────────┼────────┤
-│        0 │   NULL │
-└──────────┴────────┘
+┌──────────┬──────────────┐
+│ listings │ guest_places │
+│  int64   │    int128    │
+├──────────┼──────────────┤
+│        0 │         NULL │
+└──────────┴──────────────┘
 ```
 
 You still get one row. `COUNT` of nothing is 0. `SUM` of nothing is NULL, and so are `AVG`, `MIN` and `MAX`.

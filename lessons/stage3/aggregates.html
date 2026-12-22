@@ -47,15 +47,15 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </table>
 <pre><code class="language-sql">SELECT MIN(price_per_night) AS cheapest,
        MAX(price_per_night) AS dearest,
-       SUM(max_guests) AS beds
+       SUM(max_guests) AS guest_places
 FROM listings;
 </code></pre>
-<pre><code class="language-text">┌───────────────┬───────────────┬────────┐
-│   cheapest    │    dearest    │  beds  │
-│ decimal(10,2) │ decimal(10,2) │ int128 │
-├───────────────┼───────────────┼────────┤
-│         12.00 │        210.00 │     81 │
-└───────────────┴───────────────┴────────┘
+<pre><code class="language-text">┌───────────────┬───────────────┬──────────────┐
+│   cheapest    │    dearest    │ guest_places │
+│ decimal(10,2) │ decimal(10,2) │    int128    │
+├───────────────┼───────────────┼──────────────┤
+│         12.00 │        210.00 │           81 │
+└───────────────┴───────────────┴──────────────┘
 </code></pre>
 <p>24 rows went in. One row came out.</p>
 <h2>Three counts</h2>
@@ -137,16 +137,16 @@ WHERE id BETWEEN 99 AND 104;
 <h2>When there are no rows</h2>
 <p>Hai Phong is city 7. It has no listings. Ask for totals anyway:</p>
 <pre><code class="language-sql">SELECT COUNT(*) AS listings,
-       SUM(max_guests) AS beds
+       SUM(max_guests) AS guest_places
 FROM listings
 WHERE city_id = 7;
 </code></pre>
-<pre><code class="language-text">┌──────────┬────────┐
-│ listings │  beds  │
-│  int64   │ int128 │
-├──────────┼────────┤
-│        0 │   NULL │
-└──────────┴────────┘
+<pre><code class="language-text">┌──────────┬──────────────┐
+│ listings │ guest_places │
+│  int64   │    int128    │
+├──────────┼──────────────┤
+│        0 │         NULL │
+└──────────┴──────────────┘
 </code></pre>
 <p>You still get one row. <code>COUNT</code> of nothing is 0. <code>SUM</code> of nothing is NULL, and so are <code>AVG</code>, <code>MIN</code> and <code>MAX</code>.</p>
 <p>If a report needs 0 there, use <code>COALESCE(SUM(max_guests), 0)</code>.</p>
