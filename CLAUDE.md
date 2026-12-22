@@ -172,4 +172,5 @@ Each lesson needs at least one drawing; `SPEC.md` describes it. Open every rende
 - Do not run the `sql-learn` session or `sql-learn verify` in a shared checkout: they write the same `progress.txt`. Use `pytest -k <id>`. `sql-learn reset` deletes `homestay.duckdb` for everybody.
 - Use `uv run --no-sync`, so agents do not rebuild `.venv` at the same time.
 - Do not commit or push unless your task says so.
+- All agents share one git index. Commit only your own paths: `git add <paths>`, then `git commit -m "..." -- <paths>`. Retry if the index is locked. Never use `git add -A` or `git commit -a`.
 - Do not link to private repos of the organisation (the dbt, Airflow and Spark courses).
