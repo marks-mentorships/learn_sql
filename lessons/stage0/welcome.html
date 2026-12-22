@@ -12,10 +12,13 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </head>
 <body>
 <h1>Welcome to SQL</h1>
-<p>An app writes every booking, user and payment to a <strong>database</strong>. A database keeps its data in <strong>tables</strong>. A table has named <strong>columns</strong> and any number of <strong>rows</strong>.</p>
+<p>You will run queries yourself after the Stage 0 exercise <strong>Build the database</strong>. For now, read.</p>
+<h2>What a database is</h2>
+<p>An app writes every booking, user and payment to a <strong>database</strong>. A database keeps its data in <strong>tables</strong>. A table has named <strong>columns</strong> and any number of <strong>rows</strong>. Each column also has a <strong>type</strong>, such as whole number, text or date.</p>
 <p><img alt="The first three rows of the cities table. One row is one city, one column holds the name of every city, and one cell holds one value." src="../../images/stage0/welcome/01_table_row_column.png" /></p>
 <h2>What SQL is</h2>
 <p><strong>SQL</strong> is the language you use to ask a database for rows. You describe the rows you want. The database works out how to get them.</p>
+<p>One SQL statement that returns rows is a <strong>query</strong>. This query asks for the name and region of every city:</p>
 <pre><code class="language-sql">SELECT name, region FROM cities;
 </code></pre>
 <pre><code class="language-text">┌──────────────────┬─────────┐
@@ -32,6 +35,64 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 │ Sa Pa            │ North   │
 └──────────────────┴─────────┘
 </code></pre>
+<p>Read it word by word:</p>
+<table>
+<thead>
+<tr>
+<th>Part</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SELECT</code></td>
+<td>Give me these columns</td>
+</tr>
+<tr>
+<td><code>name, region</code></td>
+<td>The columns you want, in this order, with commas between them</td>
+</tr>
+<tr>
+<td><code>FROM</code></td>
+<td>Take them from this table</td>
+</tr>
+<tr>
+<td><code>cities</code></td>
+<td>The table</td>
+</tr>
+<tr>
+<td><code>;</code></td>
+<td>The query ends here</td>
+</tr>
+</tbody>
+</table>
+<p>The result has one line per row. Under each column name, DuckDB shows the type. <code>varchar</code> means text.</p>
+<p>SQL keywords also work in lower case. This course writes them in upper case so you can tell them apart from names.</p>
+<h2>DuckDB</h2>
+<p><strong>DuckDB</strong> is the database in this course. It runs inside one program and keeps everything in one file. There is no server, no account and no password.</p>
+<p>Most of the SQL you learn also works in Snowflake, BigQuery and Postgres. The lessons say so when something is DuckDB only or differs.</p>
+<h2>Your job in this course</h2>
+<p>You are the first analyst at a small homestay booking company. A homestay is a room or a house that guests rent for a few nights. Linh, the founder, asks questions. You answer with queries.</p>
+<h2>Common mistakes</h2>
+<p><strong>A missing comma does not always raise an error.</strong> This query forgot the comma between <code>id</code> and <code>name</code>:</p>
+<pre><code class="language-sql">SELECT id name, region FROM cities;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────┐
+│ name  │ region  │
+│ int32 │ varchar │
+├───────┼─────────┤
+│     1 │ North   │
+│     2 │ South   │
+│     3 │ Central │
+│     4 │ Central │
+│     5 │ Central │
+│     6 │ Central │
+│     7 │ North   │
+│     8 │ North   │
+└───────┴─────────┘
+</code></pre>
+<p>DuckDB read <code>id name</code> as &ldquo;the column <code>id</code>, shown under the heading <code>name</code>&rdquo;. You get numbers where you wanted city names. Read the headings and the values of every result.</p>
+<p><strong>A comma before <code>FROM</code>.</strong> DuckDB accepts <code>SELECT name, region, FROM cities;</code>. Postgres and some other databases reject it. Leave out the comma after the last column.</p>
 <p>Press <code>n</code> to move on.</p>
 </body>
 </html>

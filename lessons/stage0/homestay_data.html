@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>The homestay data and your two tabs</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>The homestay data and your two tabs</h1>
+<p>You build the database in the next item, <strong>Build the database</strong>. The queries on this page work after that.</p>
+<h2>The five tables</h2>
+<p><img alt="Five tables with their columns. bookings.user_id points to users.id, bookings.listing_id to listings.id, listings.city_id to cities.id, and payments.booking_id to bookings.id." src="../../images/stage0/homestay_data/01_five_tables.png" /></p>
+<p>Each query below shows three rows of one table. <code>*</code> means every column. <code>LIMIT 3</code> means at most three rows; Stage 1 teaches it. <code>NULL</code> means there is no value; Stage 2 teaches it.</p>
+<p><code>cities</code>: one row is one city.</p>
+<pre><code class="language-sql">SELECT * FROM cities LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬──────────────────┬─────────┐
+│  id   │       name       │ region  │
+│ int32 │     varchar      │ varchar │
+├───────┼──────────────────┼─────────┤
+│     1 │ Hanoi            │ North   │
+│     2 │ Ho Chi Minh City │ South   │
+│     3 │ Da Nang          │ Central │
+└───────┴──────────────────┴─────────┘
+</code></pre>
+<p><code>users</code>: one row is one person, a guest or a host.</p>
+<pre><code class="language-sql">SELECT * FROM users LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────┬────────────────────────┬─────────────┬───────────┬──────────────┬─────────────┐
+│  id   │    name    │         email          │    phone    │ home_city │ signed_up_on │ referred_by │
+│ int32 │  varchar   │        varchar         │   varchar   │  varchar  │     date     │    int32    │
+├───────┼────────────┼────────────────────────┼─────────────┼───────────┼──────────────┼─────────────┤
+│     1 │ Alice Tran │ alice.tran@example.com │ +84-90-1037 │ Singapore │ 2019-10-02   │        NULL │
+│     2 │ Ben Carter │ ben.carter@example.com │ +84-90-1074 │ NULL      │ 2019-10-03   │        NULL │
+│     3 │ Chi Nguyen │ NULL                   │ NULL        │ Seoul     │ 2019-10-05   │        NULL │
+└───────┴────────────┴────────────────────────┴─────────────┴───────────┴──────────────┴─────────────┘
+</code></pre>
+<p><code>listings</code>: one row is one place to stay. Prices are in US dollars.</p>
+<pre><code class="language-sql">SELECT * FROM listings LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────┬─────────┬────────────────────────┬─────────────────┬────────────┬───────────┐
+│  id   │ host_id │ city_id │         title          │ price_per_night │ max_guests │ is_active │
+│ int32 │  int32  │  int32  │        varchar         │  decimal(10,2)  │   int32    │  boolean  │
+├───────┼─────────┼─────────┼────────────────────────┼─────────────────┼────────────┼───────────┤
+│     1 │      31 │       1 │ Old Quarter Loft       │           42.00 │          2 │ true      │
+│     2 │      32 │       1 │ Lakeside Room          │           35.00 │          2 │ true      │
+│     3 │      31 │       1 │ West Lake Family House │           88.00 │          6 │ true      │
+└───────┴─────────┴─────────┴────────────────────────┴─────────────────┴────────────┴───────────┘
+</code></pre>
+<p><code>bookings</code>: one row is one booking.</p>
+<pre><code class="language-sql">SELECT * FROM bookings LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────┬────────────┬─────────────────────┬────────────┬────────────┬────────┬───────────┬────────┐
+│  id   │ user_id │ listing_id │     created_at      │  check_in  │ check_out  │ guests │  status   │ rating │
+│ int32 │  int32  │   int32    │      timestamp      │    date    │    date    │ int32  │  varchar  │ int32  │
+├───────┼─────────┼────────────┼─────────────────────┼────────────┼────────────┼────────┼───────────┼────────┤
+│     1 │      25 │         11 │ 2019-12-01 09:07:00 │ 2019-12-04 │ 2019-12-05 │      2 │ completed │   NULL │
+│     2 │      29 │         11 │ 2019-12-03 11:46:00 │ 2019-12-06 │ 2019-12-11 │      1 │ completed │   NULL │
+│     3 │      11 │         18 │ 2019-12-03 14:37:00 │ 2019-12-12 │ 2019-12-17 │      1 │ completed │      2 │
+└───────┴─────────┴────────────┴─────────────────────┴────────────┴────────────┴────────┴───────────┴────────┘
+</code></pre>
+<p><code>payments</code>: one row is one payment try. A try can fail, so one booking can have more than one row. Booking 1 has two here.</p>
+<pre><code class="language-sql">SELECT * FROM payments LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────┬───────────────┬─────────┬─────────┬─────────────────────┐
+│  id   │ booking_id │    amount     │ method  │ status  │     created_at      │
+│ int32 │   int32    │ decimal(10,2) │ varchar │ varchar │      timestamp      │
+├───────┼────────────┼───────────────┼─────────┼─────────┼─────────────────────┤
+│     1 │          1 │         26.00 │ card    │ failed  │ 2019-12-01 10:07:00 │
+│     2 │          1 │         26.00 │ card    │ paid    │ 2019-12-01 11:07:00 │
+│     3 │          2 │         39.00 │ card    │ paid    │ 2019-12-03 12:46:00 │
+└───────┴────────────┴───────────────┴─────────┴─────────┴─────────────────────┘
+</code></pre>
+<h2>Keys</h2>
+<p>The <code>id</code> column names exactly one row of its table. It is the table&rsquo;s <strong>primary key</strong>.</p>
+<p><code>bookings.user_id</code> holds a <code>users.id</code>. Read <code>bookings.user_id</code> as &ldquo;the column <code>user_id</code> of the table <code>bookings</code>&rdquo;. A column that holds the <code>id</code> of a row in another table is a <strong>foreign key</strong>.</p>
+<p>Here is one booking:</p>
+<pre><code class="language-sql">SELECT * FROM bookings WHERE id = 44;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────┬────────────┬─────────────────────┬────────────┬────────────┬────────┬───────────┬────────┐
+│  id   │ user_id │ listing_id │     created_at      │  check_in  │ check_out  │ guests │  status   │ rating │
+│ int32 │  int32  │   int32    │      timestamp      │    date    │    date    │ int32  │  varchar  │ int32  │
+├───────┼─────────┼────────────┼─────────────────────┼────────────┼────────────┼────────┼───────────┼────────┤
+│    44 │       5 │          2 │ 2020-01-04 15:15:00 │ 2020-01-17 │ 2020-01-21 │      1 │ completed │   NULL │
+└───────┴─────────┴────────────┴─────────────────────┴────────────┴────────────┴────────┴───────────┴────────┘
+</code></pre>
+<p><code>WHERE id = 44</code> keeps only the row whose <code>id</code> is 44. Its <code>user_id</code> is 5, which is the user Emma Wilson. Its <code>listing_id</code> is 2, which is the listing Lakeside Room. She booked it on 2020-01-04.</p>
+<p>Hosts are users too. <code>listings.host_id</code> also holds a <code>users.id</code>.</p>
+<h2>Two tabs</h2>
+<p>Keep two terminal tabs open. Tab 1 runs <code>sql-learn</code>. Tab 2 runs your queries. In tab 2, type:</p>
+<pre><code class="language-bash">cd ~/learn_sql
+source .venv/bin/activate
+duckdb --version
+</code></pre>
+<p>The <strong>virtual environment</strong> in <code>.venv</code> holds the course&rsquo;s own <code>duckdb</code>. The version must start with <code>v2.0.1</code>:</p>
+<pre><code class="language-text">v2.0.1 (Cyanoptera) 8d78114e90
+</code></pre>
+<p>If <code>cd</code> or <code>source</code> is new to you, go back to <a href="https://github.com/marks-mentorships/learn_terminal">learn_terminal</a>.</p>
+<p>Once the database exists, open it like this:</p>
+<pre><code class="language-bash">duckdb -readonly homestay.duckdb
+</code></pre>
+<p><code>-readonly</code> means no query can change the data. A query that tries to delete rows fails:</p>
+<pre><code class="language-text">Invalid Input Error: Cannot execute statement of type &quot;DELETE&quot; on database &quot;homestay&quot; which is attached in read-only mode!
+</code></pre>
+<h2>In the DuckDB shell</h2>
+<p>The command above opens the <strong>DuckDB shell</strong>. Its prompt is <code>homestay D</code>. Type a query after it and press Enter.</p>
+<ul>
+<li>End each query with <code>;</code>.</li>
+<li><code>.tables</code> draws every table with its columns. The layout depends on how wide your window is.</li>
+<li><code>.quit</code> leaves the shell. It needs no <code>;</code>.</li>
+</ul>
+<p>If you press Enter and get a new line with no <code>homestay D</code> in front, the shell is waiting for the rest of the query. You forgot the <code>;</code>. Type <code>;</code> and press Enter.</p>
+<h2>Run a file</h2>
+<p>In each exercise you write your query in a <code>.sql</code> file. In a <code>.sql</code> file, a line that starts with <code>--</code> is a <strong>comment</strong>. DuckDB skips it.</p>
+<p>The <code>-f</code> option runs a file and prints the result. Run this from your normal terminal prompt, not inside the DuckDB shell:</p>
+<pre><code class="language-bash">duckdb -readonly homestay.duckdb -f exercises/stage0/first_query.sql
+</code></pre>
+<p>Until you write a query in that file, it holds only comments, so the command prints nothing.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Running <code>duckdb</code> before you activate <code>.venv</code>.</strong> You may get another version, or <code>command not found</code>.</li>
+<li><strong>Leaving out the database file.</strong> <code>duckdb</code> alone opens an empty database in memory. Its prompt is <code>memory D</code>, and every table is missing.</li>
+<li><strong>Building from the wrong folder.</strong> The build command fails with <code>Failed to open file "data/load.sql"</code>. It still leaves an empty <code>homestay.duckdb</code> in that folder. Delete that file, <code>cd ~/learn_sql</code> and build again.</li>
+<li><strong>Forgetting the <code>;</code> in the shell.</strong> The shell waits instead of running your query.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

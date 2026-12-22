@@ -1,0 +1,113 @@
+topic: stage0_setup
+questions:
+  - id: stage0_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In the `cities` table, what is one row?"
+    options:
+      a: "One city, with its id, name and region"
+      b: "The name of every city in the table"
+      c: "One single value, such as the text Hanoi"
+      d: "The list of column names and the type of each one"
+    answer: a
+    explanation: |
+      A row is one record, here one city. The names of all cities together are a column.
+    related_item: welcome
+
+  - id: stage0_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `SELECT id, name region FROM cities;` return in DuckDB?"
+    options:
+      a: "A syntax error, because a comma is missing between name and region"
+      b: "Three columns: id, name and region"
+      c: "Two columns: id, and the city names under the heading region"
+      d: "Two columns: id, and the real values of the region column"
+    answer: c
+    explanation: |
+      Without the comma, `name region` means "the column name, shown under the heading region". The query runs and the heading is wrong. Option c is what you see.
+    related_item: first_query
+
+  - id: stage0_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does the column `bookings.user_id` hold?"
+    options:
+      a: "The number of bookings that the user has made so far"
+      b: "The id of a row in the users table"
+      c: "The id that names this booking"
+      d: "The name of the guest who booked"
+    answer: b
+    explanation: |
+      `bookings.user_id` is a foreign key: it holds a `users.id`. The id that names the booking itself is `bookings.id`.
+    related_item: homestay_data
+
+  - id: stage0_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Linh asks what one night costs at each place to stay. Which table has the answer?"
+    options:
+      a: "bookings"
+      b: "bookings and payments"
+      c: "cities"
+      d: "listings"
+    answer: d
+    explanation: |
+      `listings` has one row per place to stay, with `price_per_night`. `payments` holds payment tries for bookings.
+    related_item: homestay_data
+
+  - id: stage0_05
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `-readonly` do in `duckdb -readonly homestay.duckdb`?"
+    options:
+      a: "It hides the tables that you are not allowed to read"
+      b: "It stops your queries from changing the data"
+      c: "It stops you from editing your .sql files"
+      d: "It prints results without running the query"
+    answer: b
+    explanation: |
+      The database is opened for reading only. A statement such as `DELETE` fails with an error. Your files on disk are not affected.
+    related_item: homestay_data
+
+  - id: stage0_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In the DuckDB shell you press Enter and get a new line with no `homestay D` prompt. Why?"
+    options:
+      a: "The query is still running on a very large table"
+      b: "The shell has stopped and you must open a new tab"
+      c: "The query has no `;` yet, so the shell waits for more"
+      d: "The database is read-only, so the shell ignores your query"
+    answer: c
+    explanation: |
+      The shell runs a query only when it sees `;`. Type `;` and press Enter.
+    related_item: homestay_data
+
+  - id: stage0_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `-f exercises/stage0/first_query.sql` do in a `duckdb` command?"
+    options:
+      a: "Runs the SQL in that file and prints the result"
+      b: "Saves the result of your last query into that file"
+      c: "Creates a new database with that file name"
+      d: "Checks your answer and marks the exercise as done"
+    answer: a
+    explanation: |
+      `-f` runs a file. To check an exercise, press `v` in `sql-learn`.
+    related_item: first_query
+
+  - id: stage0_08
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Why do you run `source .venv/bin/activate` before `duckdb`?"
+    options:
+      a: "It builds `homestay.duckdb` again from the CSV files"
+      b: "It opens the database so that no query can change it"
+      c: "It starts a database server that `duckdb` connects to"
+      d: "It makes `duckdb` the version the course installed"
+    answer: d
+    explanation: |
+      The virtual environment holds DuckDB 2.0.1. Without it you may get another version, or `command not found`.
+    related_item: build_database
