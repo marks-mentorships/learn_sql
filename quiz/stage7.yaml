@@ -1,0 +1,113 @@
+topic: stage7
+questions:
+  - id: stage7_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`created_at` is a TIMESTAMP. In `created_at <= '2020-01-31'`, which moment does `'2020-01-31'` stand for?"
+    options:
+      a: "The very start of January 31, at 00:00:00"
+      b: "The last second of January 31, at 23:59:59"
+      c: "Every moment of January 31, morning to night"
+      d: "Noon on January 31, the middle of that day"
+    answer: a
+    explanation: |
+      The text is read as `2020-01-31 00:00:00`. A booking made at 14:29 that day is later than this, so the condition is false for it.
+    related_item: date_ranges
+
+  - id: stage7_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Which condition keeps every booking created in February 2020, and no other?"
+    options:
+      a: "`created_at BETWEEN '2020-02-01' AND '2020-02-29'`"
+      b: "`created_at >= '2020-02-01' AND created_at < '2020-03-01'`"
+      c: "`created_at >= '2020-02-01' AND created_at <= '2020-03-01'`"
+      d: "`strftime(created_at, '%m') = '02'`"
+    answer: b
+    explanation: |
+      Start at the first day of the month and stop before the first day of the next one. `BETWEEN` loses bookings made during February 29, `<=` also takes a booking made at exactly midnight on March 1, and the `strftime` filter matches February of every year.
+    related_item: january_bookings
+
+  - id: stage7_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `DATE '2020-02-01' - DATE '2020-01-01'` return in DuckDB?"
+    options:
+      a: "The number 1, for one month apart"
+      b: "The date 2020-01-01, one month back"
+      c: "The number 31, a count of days"
+      d: "An error, dates cannot be subtracted"
+    answer: c
+    explanation: |
+      A DATE minus a DATE is the number of days between them. January has 31 days.
+    related_item: long_stays
+
+  - id: stage7_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A booking has `created_at` `2020-01-31 14:29:00` and `check_in` `2020-02-28`. Which expression gives the number of days from the booking date to check-in?"
+    options:
+      a: "`check_in - created_at`"
+      b: "`created_at - check_in`"
+      c: "`CAST(created_at AS DATE) - CAST(check_in AS DATE)`"
+      d: "`check_in - CAST(created_at AS DATE)`"
+    answer: d
+    explanation: |
+      Cast the timestamp to a date, then subtract it from the later date. The result is 28. `check_in - created_at` gives the interval `27 days 09:31:00`, and subtracting the wrong way round gives a negative number.
+    related_item: long_stays
+
+  - id: stage7_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "The bookings run from December 2019 to May 2020. You group by `month(created_at)` and sort by it. What happens?"
+    options:
+      a: "December comes last, after May, and the year is lost"
+      b: "December comes first, because DuckDB remembers that its year is 2019"
+      c: "You get an error, because `month` returns text that cannot be sorted"
+      d: "Every booking lands in one group, because the day is ignored"
+    answer: a
+    explanation: |
+      `month` returns only a number from 1 to 12, so December is 12. `date_trunc('month', created_at)` keeps the year and sorts by time.
+    related_item: bookings_by_month
+
+  - id: stage7_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "No booking was made on January 2. You group the bookings by their date. What does the result show for January 2?"
+    options:
+      a: "A row where the count is NULL"
+      b: "No row at all for that day"
+      c: "A row with a count of 0"
+      d: "A row with a count of 1"
+    answer: b
+    explanation: |
+      `GROUP BY` builds groups only from rows that exist. To show the day with 0, start from a calendar and `LEFT JOIN` the bookings.
+    related_item: months_calendar
+
+  - id: stage7_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A calendar is `LEFT JOIN`ed to `bookings`. For a day with no bookings, what do `COUNT(*)` and `COUNT(b.id)` return?"
+    options:
+      a: "Both return 0"
+      b: "`COUNT(*)` gives 0, but `COUNT(b.id)` gives 1"
+      c: "`COUNT(*)` gives 1, `COUNT(b.id)` gives 0"
+      d: "Both return 1"
+    answer: c
+    explanation: |
+      The `LEFT JOIN` keeps one row for the empty day, with NULL in the booking columns. `COUNT(*)` counts that row. `COUNT(b.id)` skips the NULL.
+    related_item: quiet_days
+
+  - id: stage7_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "What does this return for booking 84, made at `2020-01-31 14:29:00`? `SELECT CAST(created_at AS DATE) = DATE '2020-01-31', created_at = DATE '2020-01-31' FROM bookings WHERE id = 84;`"
+    options:
+      a: "true and true"
+      b: "false and false"
+      c: "false and true"
+      d: "true and false"
+    answer: d
+    explanation: |
+      The cast removes the time, so the days match. Without it, the date is compared as midnight at the start of January 31, which is not 14:29.
+    related_item: date_ranges

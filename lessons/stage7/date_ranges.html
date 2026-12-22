@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Dates, timestamps and safe ranges</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Dates, timestamps and safe ranges</h1>
+<p>Linh asks: &ldquo;How many bookings did we get in January?&rdquo; The answer depends on where January ends. This page shows how to filter a period without losing its last day, and how to measure the time between two dates.</p>
+<h2>DATE and TIMESTAMP</h2>
+<p>A <strong>DATE</strong> is a day, such as <code>2020-02-28</code>. A <strong>TIMESTAMP</strong> is a day and a time, such as <code>2020-01-31 14:29:00</code>.</p>
+<p>In <code>bookings</code>, <code>check_in</code> and <code>check_out</code> are DATE columns. <code>created_at</code>, the moment the booking was made, is a TIMESTAMP.</p>
+<h2>The lost day</h2>
+<p>When you compare a timestamp with <code>'2020-01-31'</code>, the database reads the text as <code>2020-01-31 00:00:00</code>. That is midnight at the start of January 31, not the end of it.</p>
+<p>So <code>created_at BETWEEN '2020-01-01' AND '2020-01-31'</code> stops as January 31 begins. A booking made that afternoon is lost. The query runs without an error. It just returns too few rows: 45 instead of 47.</p>
+<p><img alt="A timeline: the BETWEEN range ends at the start of January 31, so bookings 84 and 85 fall outside it, while the range before February 1 holds them" src="../../images/stage7/date_ranges/01_lost_day.png" /></p>
+<h2>The safe range</h2>
+<p>Start at the first moment you want. Stop before the first moment you do not want.</p>
+<pre><code class="language-sql">WHERE created_at &gt;= '2020-01-01' AND created_at &lt; '2020-02-01'
+</code></pre>
+<p>This is called a <strong>half-open range</strong>: the start is included, the end is not. It works for dates and for timestamps. You never need to know how many days the month has.</p>
+<p>Always write dates as <code>YYYY-MM-DD</code>. When you compute with a written date, say what it is: <code>DATE '2020-01-31'</code>.</p>
+<h2>The time between two dates</h2>
+<p>A DATE minus a DATE is a number of days: <code>check_out - check_in</code> is the number of nights.</p>
+<p>A TIMESTAMP minus a TIMESTAMP is an <strong>interval</strong>, a length of time such as <code>1 day 03:00:00</code>. To count whole days from a timestamp, turn it into a date first. <code>CAST(created_at AS DATE)</code> removes the time. <code>created_at::DATE</code> is a short form of the same thing. It works in DuckDB, Postgres and Snowflake, but not in every database.</p>
+<p>Postgres and Snowflake also give days when you subtract two dates. You will often see a function instead: <code>DATEDIFF('day', a, b)</code> in Snowflake, <code>date_diff('day', a, b)</code> in DuckDB. Both count from <code>a</code> to <code>b</code>.</p>
+<h2>Worked example</h2>
+<p>The bookings made on January 31, with their length in nights:</p>
+<pre><code class="language-sql">SELECT id, created_at, check_in, check_out, check_out - check_in AS nights
+FROM bookings
+WHERE created_at &gt;= '2020-01-31' AND created_at &lt; '2020-02-01'
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────────────────┬────────────┬────────────┬────────┐
+│  id   │     created_at      │  check_in  │ check_out  │ nights │
+│ int32 │      timestamp      │    date    │    date    │ int64  │
+├───────┼─────────────────────┼────────────┼────────────┼────────┤
+│    84 │ 2020-01-31 14:29:00 │ 2020-02-28 │ 2020-03-02 │      3 │
+│    85 │ 2020-01-31 14:45:00 │ 2020-02-07 │ 2020-02-13 │      6 │
+└───────┴─────────────────────┴────────────┴────────────┴────────┘
+</code></pre>
+<ul>
+<li>The <code>WHERE</code> line is a half-open range that holds one day.</li>
+<li><code>check_out - check_in</code> is a subtraction of two dates, so <code>nights</code> is a whole number.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li>Using <code>BETWEEN</code> on a timestamp column. The last day is cut off at its first moment.</li>
+<li>Filtering January with <code>strftime(created_at, '%m') = '01'</code>. It matches January of every year. Our data has only one January, so you would not notice until the next one arrives. <code>strftime</code> is also not available in Postgres or Snowflake.</li>
+<li>Subtracting a timestamp from a date, as in <code>check_in - created_at</code>. For booking 84 the result is <code>27 days 09:31:00</code>, not 28 days. Cast <code>created_at</code> to a date first.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

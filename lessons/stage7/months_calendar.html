@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Months and missing days</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Months and missing days</h1>
+<p>Linh wants a chart of bookings per month, and then one per day. This page shows how to group by month, and how to show the days on which nothing happened.</p>
+<h2>Cut a moment down to its month</h2>
+<p><code>date_trunc('month', created_at)</code> moves every moment to the first day of its month. <code>2020-01-31 14:29:00</code> becomes <code>2020-01-01</code>. The year stays, so January 2020 and January 2021 do not mix.</p>
+<p>In DuckDB, <code>date_trunc</code> returns a TIMESTAMP, even when you give it a DATE. Other databases differ here. Cast the result, so you get a plain date:</p>
+<pre><code class="language-sql">SELECT CAST(date_trunc('month', created_at) AS DATE) AS month
+FROM bookings
+WHERE id = 84;
+</code></pre>
+<pre><code class="language-text">┌────────────┐
+│   month    │
+│    date    │
+├────────────┤
+│ 2020-01-01 │
+└────────────┘
+</code></pre>
+<h2>Parts of a date</h2>
+<p>Sometimes you want one part only. <code>extract</code> gives a number, such as the year. <code>dayname</code> gives the name of the weekday.</p>
+<pre><code class="language-sql">SELECT created_at, extract(year FROM created_at) AS year, dayname(created_at) AS weekday
+FROM bookings
+WHERE id = 84;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬───────┬─────────┐
+│     created_at      │ year  │ weekday │
+│      timestamp      │ int64 │ varchar │
+├─────────────────────┼───────┼─────────┤
+│ 2020-01-31 14:29:00 │  2020 │ Friday  │
+└─────────────────────┴───────┴─────────┘
+</code></pre>
+<p><code>extract</code> also works in Postgres and Snowflake. <code>dayname</code> does not exist in Postgres, and Snowflake returns the short form, such as <code>Fri</code>.</p>
+<h2>GROUP BY shows only what exists</h2>
+<p><code>GROUP BY</code> makes groups from the rows it gets. A day without bookings has no row, so it gets no group. It does not show as 0. It is simply not there.</p>
+<pre><code class="language-sql">SELECT CAST(created_at AS DATE) AS day, COUNT(*) AS new_bookings
+FROM bookings
+WHERE created_at &gt;= '2020-01-01' AND created_at &lt; '2020-01-06'
+GROUP BY 1
+ORDER BY 1;
+</code></pre>
+<pre><code class="language-text">┌────────────┬──────────────┐
+│    day     │ new_bookings │
+│    date    │    int64     │
+├────────────┼──────────────┤
+│ 2020-01-01 │            2 │
+│ 2020-01-03 │            2 │
+│ 2020-01-04 │            2 │
+│ 2020-01-05 │            1 │
+└────────────┴──────────────┘
+</code></pre>
+<p>January 2 is missing. A chart made from this result jumps over it.</p>
+<p><img alt="Five January days as bars: without a calendar January 2 is missing and the bars close up, with a calendar it shows as 0" src="../../images/stage7/months_calendar/01_missing_day.png" /></p>
+<h2>Make a calendar</h2>
+<p>A <strong>calendar</strong> here is a table with one row for every day. <code>generate_series</code> builds one:</p>
+<pre><code class="language-sql">SELECT *
+FROM generate_series(DATE '2020-01-01', DATE '2020-01-03', INTERVAL 1 DAY) AS t(day);
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┐
+│         day         │
+│      timestamp      │
+├─────────────────────┤
+│ 2020-01-01 00:00:00 │
+│ 2020-01-02 00:00:00 │
+│ 2020-01-03 00:00:00 │
+└─────────────────────┘
+</code></pre>
+<p>The arguments are the first day, the last day and the step. The last day is included. <code>AS t(day)</code> names the table <code>t</code> and its column <code>day</code>. The values are timestamps at midnight.</p>
+<p>Postgres has <code>generate_series</code> too. Snowflake and BigQuery build calendars in other ways.</p>
+<h2>Worked example</h2>
+<p>Start from the calendar. Then <code>LEFT JOIN</code> the bookings to it, so that every day stays.</p>
+<pre><code class="language-sql">SELECT CAST(t.day AS DATE) AS day, COUNT(b.id) AS new_bookings
+FROM generate_series(DATE '2020-01-01', DATE '2020-01-05', INTERVAL 1 DAY) AS t(day)
+LEFT JOIN bookings AS b ON CAST(b.created_at AS DATE) = t.day
+GROUP BY t.day
+ORDER BY t.day;
+</code></pre>
+<pre><code class="language-text">┌────────────┬──────────────┐
+│    day     │ new_bookings │
+│    date    │    int64     │
+├────────────┼──────────────┤
+│ 2020-01-01 │            2 │
+│ 2020-01-02 │            0 │
+│ 2020-01-03 │            2 │
+│ 2020-01-04 │            2 │
+│ 2020-01-05 │            1 │
+└────────────┴──────────────┘
+</code></pre>
+<ul>
+<li><code>CAST(b.created_at AS DATE) = t.day</code> compares a day with a day. Without the cast, only a booking made exactly at midnight would match.</li>
+<li><code>COUNT(b.id)</code> counts bookings. On January 2 there is no booking, <code>b.id</code> is NULL, and NULL is not counted.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li>Grouping by the month number alone, as in <code>month(created_at)</code>. The year is lost. In our data December 2019 then sorts after May 2020, and with two years of data their Januaries would be added together.</li>
+<li>Using <code>COUNT(*)</code> after the calendar join. The empty day still has one row, so it shows 1.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
