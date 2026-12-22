@@ -76,7 +76,10 @@ def compare(got, want, ordered: bool) -> str:
     extra = Counter(a) - Counter(b)
     if extra:
         i = next(i for i, row in enumerate(a) if row in extra)
-        return f"{sum(extra.values())} row(s) have a wrong value, for example {show(got_rows[i])}."
+        message = f"{sum(extra.values())} row(s) have a wrong value, for example {show(got_rows[i])}."
+        # A column with the right values in the wrong rows is not named: we cannot tell which one it is.
+        wrong = [c for c, mine, right in zip(got_cols, zip(*a), zip(*b)) if Counter(mine) != Counter(right)]
+        return f"{message} Check {', '.join(wrong)}." if wrong else message
     if ordered and a != b:
         i = next(i for i in range(len(a)) if a[i] != b[i])
         return f"Right rows, wrong order. Row {i + 1} should be {show(want_rows[i])}. Check ORDER BY."

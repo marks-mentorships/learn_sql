@@ -78,6 +78,7 @@ Facts of DuckDB 2.0.1 that are easy to get wrong:
 - DATE minus DATE is a number of days. TIMESTAMP minus TIMESTAMP is an interval.
 - `generate_series` over dates returns TIMESTAMPs and includes the last day.
 - `=` and `LIKE` are case-sensitive for text. Table and column names are not.
+- A later `SELECT` column may use an alias from the same `SELECT` in DuckDB. If the alias is also the name of the table, DuckDB takes the whole row instead. Do not ask for such a column name when the task calculates with it, unless its lesson teaches a CTE for that step.
 - `WHERE` may use a column alias in DuckDB. Many databases do not allow it, so do not teach it.
 - `EXPLAIN` calls a scan `Seq Scan`, `EXPLAIN ANALYZE` calls it `Table Scan`, and the JSON plan `SEQ_SCAN`.
 - The optimizer turns `CAST(ts AS DATE) = ...` and `date_trunc(...) = ...` into ranges. It does not do so for `strftime`.

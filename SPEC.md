@@ -135,6 +135,7 @@ How `query_result` compares:
 - Numbers are compared by value to 4 decimals: DECIMAL `2.50` equals DOUBLE `2.5`. A value that was not rounded as asked fails.
 - A TIMESTAMP at midnight equals its DATE, because `date_trunc` returns a TIMESTAMP in DuckDB 2.0.1 even for a DATE.
 - NULL equals NULL only.
+- When values differ, the message shows one of the learner's rows and names every column whose values differ. It never shows the expected value.
 
 Other cases:
 
@@ -228,7 +229,10 @@ def compare(got, want, ordered: bool) -> str:
     extra = Counter(a) - Counter(b)
     if extra:
         i = next(i for i, row in enumerate(a) if row in extra)
-        return f"{sum(extra.values())} row(s) have a wrong value, for example {show(got_rows[i])}."
+        message = f"{sum(extra.values())} row(s) have a wrong value, for example {show(got_rows[i])}."
+        # A column with the right values in the wrong rows is not named: we cannot tell which one it is.
+        wrong = [c for c, mine, right in zip(got_cols, zip(*a), zip(*b)) if Counter(mine) != Counter(right)]
+        return f"{message} Check {', '.join(wrong)}." if wrong else message
     if ordered and a != b:
         i = next(i for i in range(len(a)) if a[i] != b[i])
         return f"Right rows, wrong order. Row {i + 1} should be {show(want_rows[i])}. Check ORDER BY."
@@ -1387,10 +1391,10 @@ First rows (user_id, stays): (3, 11); (5, 10); (6, 9). The order is not part of 
 -- Task:
 --   Return one row per listing that has bookings, with these columns:
 --     - listing_id
---     - bookings: all its bookings
+--     - booking_count: how many bookings it has
 --     - cancelled: how many of them have the status cancelled
---     - cancel_pct: cancelled as a percentage of bookings, rounded to 1
---       decimal
+--     - cancel_pct: cancelled as a percentage of booking_count, rounded to
+--       1 decimal
 --
 -- Check it: press v in sql-learn. Expect 21 rows.
 
@@ -1401,14 +1405,14 @@ First rows (user_id, stays): (3, 11); (5, 10); (6, 9). The order is not part of 
 
 ```sql
 SELECT listing_id,
-       COUNT(*) AS bookings,
+       COUNT(*) AS booking_count,
        SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) AS cancelled,
        ROUND(100.0 * SUM(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END) / COUNT(*), 1) AS cancel_pct
 FROM bookings
 GROUP BY listing_id;
 ```
 
-First rows (listing_id, bookings, cancelled, cancel_pct): (1, 16, 3, 18.8); (2, 10, 0, 0.0); (3, 10, 1, 10.0). The order is not part of the check.
+First rows (listing_id, booking_count, cancelled, cancel_pct): (1, 16, 3, 18.8); (2, 10, 0, 0.0); (3, 10, 1, 10.0). The order is not part of the check.
 
 **Verifier**
 
@@ -1417,13 +1421,13 @@ First rows (listing_id, bookings, cancelled, cancel_pct): (1, 16, 3, 18.8); (2, 
 - Also fails (tested): WHERE removes the total.
 
   ```sql
-  SELECT listing_id, COUNT(*) AS bookings, COUNT(*) AS cancelled, 100.0 AS cancel_pct FROM bookings WHERE status='cancelled' GROUP BY listing_id;
+  SELECT listing_id, COUNT(*) AS booking_count, COUNT(*) AS cancelled, 100.0 AS cancel_pct FROM bookings WHERE status='cancelled' GROUP BY listing_id;
   ```
 
 - Also fails (tested): ELSE 0 inside COUNT.
 
   ```sql
-  SELECT listing_id, COUNT(*) AS bookings, COUNT(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled, ROUND(100.0*COUNT(CASE WHEN status='cancelled' THEN 1 ELSE 0 END)/COUNT(*),1) AS cancel_pct FROM bookings GROUP BY listing_id;
+  SELECT listing_id, COUNT(*) AS booking_count, COUNT(CASE WHEN status='cancelled' THEN 1 ELSE 0 END) AS cancelled, ROUND(100.0*COUNT(CASE WHEN status='cancelled' THEN 1 ELSE 0 END)/COUNT(*),1) AS cancel_pct FROM bookings GROUP BY listing_id;
   ```
 
 **Hints**

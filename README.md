@@ -56,7 +56,7 @@ The course remembers where you stopped.
 
 ## How it works
 
-The course runs in one terminal tab. Open a second tab for your queries (Mac: **Cmd + T**, Windows Terminal: **Ctrl + Shift + D**).
+The course runs in one terminal tab. Open a second tab for your queries (Mac: **Cmd + T**, Windows Terminal: **Ctrl + Shift + D**). The course is controlled with one-letter keys. Press Enter after each one.
 
 1. Press `l` to read the lesson in your browser.
 2. Open the exercise file in your editor. The task is at the top of the file.
@@ -84,7 +84,7 @@ You build `homestay.duckdb` yourself in Stage 0.
 | `r` | Start over from the first item |
 | `q` | Quit |
 
-A quiz follows each stage.
+A quiz follows each stage. Type the letter of your answer and press Enter. If you press Enter without a letter, the question is skipped and does not count in your score. `sql-learn quiz` asks the questions of every stage again.
 
 ## Stages
 

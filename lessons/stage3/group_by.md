@@ -177,5 +177,6 @@ This explains why `WHERE` cannot use `COUNT(*)`: the groups do not exist yet. Th
 - Using `HAVING` for a plain row filter. It can work on a grouped column, but `WHERE` says what you mean.
 - Filtering to cancelled bookings first, then asking for a cancel rate. Every row left is cancelled, so every rate becomes 100.
 - Selecting a column that is neither grouped nor inside an aggregate.
+- Calculating with a count that has the same name as its table. After `COUNT(*) AS listings ... FROM listings`, DuckDB reads the `listings` in `100.0 / listings` as a whole row of the table. It stops with `No function matches the given name and argument types`. Repeat the aggregate instead: `100.0 / COUNT(*)`.
 
 Press `n` to move on.

@@ -96,7 +96,7 @@ questions:
     answer: a
     explanation: |
       `-f` runs a file. To check an exercise, press `v` in `sql-learn`.
-    related_item: first_query
+    related_item: homestay_data
 
   - id: stage0_08
     difficulty: easy

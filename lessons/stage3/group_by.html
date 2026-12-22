@@ -147,6 +147,7 @@ ORDER BY city_id;
 <li>Using <code>HAVING</code> for a plain row filter. It can work on a grouped column, but <code>WHERE</code> says what you mean.</li>
 <li>Filtering to cancelled bookings first, then asking for a cancel rate. Every row left is cancelled, so every rate becomes 100.</li>
 <li>Selecting a column that is neither grouped nor inside an aggregate.</li>
+<li>Calculating with a count that has the same name as its table. After <code>COUNT(*) AS listings ... FROM listings</code>, DuckDB reads the <code>listings</code> in <code>100.0 / listings</code> as a whole row of the table. It stops with <code>No function matches the given name and argument types</code>. Repeat the aggregate instead: <code>100.0 / COUNT(*)</code>.</li>
 </ul>
 <p>Press <code>n</code> to move on.</p>
 </body>

@@ -6,10 +6,10 @@
 -- Task:
 --   Return one row per listing that has bookings, with these columns:
 --     - listing_id
---     - bookings: all its bookings
+--     - booking_count: how many bookings it has
 --     - cancelled: how many of them have the status cancelled
---     - cancel_pct: cancelled as a percentage of bookings, rounded to 1
---       decimal
+--     - cancel_pct: cancelled as a percentage of booking_count, rounded to
+--       1 decimal
 --
 -- Check it: press v in sql-learn. Expect 21 rows.
 

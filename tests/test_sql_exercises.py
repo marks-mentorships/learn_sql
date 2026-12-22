@@ -32,3 +32,14 @@ def test_wrong_query_fails(course, monkeypatch, exercise, what, sql):
     assert sql_verifier.run_sql(sql_verifier.fresh_database(), sql) is not None
     (course / exercise).write_text(sql)
     assert not sql_verifier.SqlVerifier().verify(str(course / exercise)).passed
+
+
+def test_wrong_value_message_names_the_column():
+    columns = ["join_step", "listing_rows", "result_rows"]
+    want = (columns, [("Hash Join", 21, 6)])
+    message = sql_verifier.compare((columns, [("HASH_JOIN", 21, 6)]), want, False)
+    assert message.endswith("(HASH_JOIN, 21, 6). Check join_step.")
+
+    # Right values in the wrong rows: no column to name.
+    swapped = sql_verifier.compare((["a", "b"], [(1, 2), (2, 1)]), (["a", "b"], [(1, 1), (2, 2)]), False)
+    assert "wrong value" in swapped and "Check" not in swapped
