@@ -76,7 +76,7 @@ questions:
     prompt: "How long does the name of a CTE exist?"
     options:
       a: "Until you close the DuckDB shell"
-      b: "Only for the query with its `WITH`"
+      b: "Only for the query that defines it"
       c: "Until you delete it with `DROP TABLE`"
       d: "Forever, saved in the database file"
     answer: b

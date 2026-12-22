@@ -35,7 +35,7 @@ FROM per_city;
 <li>The last <code>SELECT</code> reads those rows and returns one row: how many cities, and the most listings in one city.</li>
 </ul>
 <h2>Read top to bottom</h2>
-<p>You read a nested subquery from the inside out. You read a CTE from the top down, like a recipe. Both give the same result.</p>
+<p>You read a nested subquery from the inside out. You read a CTE from the top down, like a recipe. Both give the same result. The picture counts bookings per guest, then averages the counts.</p>
 <p><img alt="On the left, the step per_user with three of its 27 rows, then an arrow to a final result of one row. On the right, the same query written with nested parentheses and read from the inside out." src="../../images/stage5/ctes/01_cte_steps.png" /></p>
 <h2>Aggregate twice</h2>
 <p>&ldquo;How many listings does a city have on average?&rdquo; needs two steps. First count per city. Then average the counts.</p>

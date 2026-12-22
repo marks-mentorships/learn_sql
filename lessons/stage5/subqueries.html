@@ -93,10 +93,10 @@ ORDER BY name;
 │ Sa Pa     │
 └───────────┘
 </code></pre>
-<p>Now add one <code>NULL</code> to the list. <code>UNION ALL SELECT NULL</code> adds one extra row. It is here only to show the trap.</p>
+<p>The subquery above returns the ids 1 to 6, some of them many times. Here is that list typed out, with one <code>NULL</code> added.</p>
 <pre><code class="language-sql">SELECT name
 FROM cities
-WHERE id NOT IN (SELECT city_id FROM listings UNION ALL SELECT NULL)
+WHERE id NOT IN (1, 2, 3, 4, 5, 6, NULL)
 ORDER BY name;
 </code></pre>
 <pre><code class="language-text">┌─────────┐

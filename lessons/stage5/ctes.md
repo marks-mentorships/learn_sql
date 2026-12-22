@@ -30,7 +30,7 @@ FROM per_city;
 
 ## Read top to bottom
 
-You read a nested subquery from the inside out. You read a CTE from the top down, like a recipe. Both give the same result.
+You read a nested subquery from the inside out. You read a CTE from the top down, like a recipe. Both give the same result. The picture counts bookings per guest, then averages the counts.
 
 ![On the left, the step per_user with three of its 27 rows, then an arrow to a final result of one row. On the right, the same query written with nested parentheses and read from the inside out.](../../images/stage5/ctes/01_cte_steps.png)
 

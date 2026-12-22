@@ -112,12 +112,12 @@ ORDER BY name;
 └───────────┘
 ```
 
-Now add one `NULL` to the list. `UNION ALL SELECT NULL` adds one extra row. It is here only to show the trap.
+The subquery above returns the ids 1 to 6, some of them many times. Here is that list typed out, with one `NULL` added.
 
 ```sql
 SELECT name
 FROM cities
-WHERE id NOT IN (SELECT city_id FROM listings UNION ALL SELECT NULL)
+WHERE id NOT IN (1, 2, 3, 4, 5, 6, NULL)
 ORDER BY name;
 ```
 
