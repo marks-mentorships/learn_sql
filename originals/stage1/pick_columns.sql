@@ -1,0 +1,13 @@
+-- Exercise: Pick and compute columns
+--
+-- Linh wants to advertise weekly prices.
+--
+-- Task:
+--   Return one row per listing with these columns:
+--     - title
+--     - price_per_night
+--     - week_price: the price of 7 nights
+--
+-- Check it: press v in sql-learn. Expect 24 rows.
+
+-- TODO: write your query below this line.

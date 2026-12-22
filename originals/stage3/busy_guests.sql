@@ -1,0 +1,11 @@
+-- Exercise: Guests with many stays
+--
+-- Guests who came back many times get a thank-you gift.
+--
+-- Task:
+--   Find the users who have at least 9 completed bookings.
+--   Columns: user_id, stays (the number of completed bookings).
+--
+-- Check it: press v in sql-learn. Expect 6 rows.
+
+-- TODO: write your query below this line.

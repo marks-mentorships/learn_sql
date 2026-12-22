@@ -1,0 +1,15 @@
+-- Exercise: Label the ratings
+--
+-- A missing rating is not an unhappy guest.
+--
+-- Task:
+--   Return one row per completed booking (status is completed) with these
+--   columns:
+--     - id
+--     - rating
+--     - label: happy for a rating of 4 or 5, neutral for 3, unhappy for 1 or
+--       2, no rating when the rating is missing
+--
+-- Check it: press v in sql-learn. Expect 183 rows.
+
+-- TODO: write your query below this line.

@@ -2,9 +2,9 @@
 
 An interactive, rustlings-style CLI course for SQL on local DuckDB (`sql-learn`). It runs on **Mac** (zsh) and on **Windows through WSL** (Ubuntu, bash). Learners have finished [learn_terminal](https://github.com/marks-mentorships/learn_terminal) and know no SQL. Do not teach `cd`, `source` or how to install `uv` again; link back when needed.
 
-Read `SPEC.md` before you write anything. It holds the goal, outline, task text, scaffold, solution, checks and hints of every item, the data, and the verifier. Copy scaffolds and solutions from it exactly. If you must change one, change `SPEC.md` too.
+Read `SPEC.md` before you write anything. It holds the goal, outline, task text, scaffold, solution, checks and hints of every item, the data, and the verifier. The scaffolds, originals and solutions already in this repo were copied from it exactly. Do not write them again. If you must change one, change `SPEC.md` too.
 
-The course runs on the shared engine (`learn_engine`). Only `verifier/sql.py` belongs to this course. The clone lives at `~/learn_sql`.
+The course runs on the shared engine (`learn_engine`). This repo holds only content, `verifier/sql.py` and a short `cli/main.py`. The clone lives at `~/learn_sql`. Words are defined in [GLOSSARY.md](GLOSSARY.md): use them the same way in the lessons.
 
 ## Files for one item
 
@@ -20,10 +20,6 @@ The course runs on the shared engine (`learn_engine`). Only `verifier/sql.py` be
 | Quiz | `quiz/stageN.yaml`, attached to the stage's last item |
 
 An exercise has no page of its own. Its `lesson:` points at the lesson page that teaches it, so one lesson page serves one to four exercises. `build_database` has no solution file.
-
-Lessons are written in Markdown and built to HTML. Never edit `.html` by hand. Build with `uv run python build_lessons.py lessons/stageN/<id>.md`.
-
-`build_lessons.py`, `drawings/` (helpers and renderer) and `tests/` are not in this repo yet. They come from the course template, or from learn_git_github, before the stages are written. The paths and commands here are the ones that course uses.
 
 ## Item format
 
@@ -67,8 +63,10 @@ The rule types are in `SPEC.md`, "Verifier design".
 Never type a result by hand. Run the query and paste what the shell prints:
 
 ```bash
-env -u AI_AGENT duckdb -no-agent -readonly homestay.duckdb -c "SELECT ..."
+env -u AI_AGENT .venv/bin/duckdb -no-agent -readonly homestay.duckdb -c "SELECT ..."
 ```
+
+If `homestay.duckdb` does not exist yet, build it once with `.venv/bin/duckdb homestay.duckdb -f data/load.sql`. After that, always open it with `-readonly`: several agents can read it at the same time.
 
 **Coding agents: `-no-agent` is required.** DuckDB 2 sees agent environment variables such as `AI_AGENT` and then prints Markdown tables when its output is not a terminal. Learners get box tables. Do not paste the Markdown form into a lesson.
 
@@ -104,29 +102,74 @@ If you write a new claim about behaviour, run it first.
 ## Tests
 
 ```bash
-uv run pytest                    # everything
-uv run pytest -k "top_listings"  # one exercise
+uv run --no-sync pytest -q                     # everything, about 1.5 minutes
+uv run --no-sync pytest -q -k "top_listings"   # one exercise
+uv run --no-sync sql-learn lint                # curriculum, files and quizzes agree
 ```
 
-The tests must run every exercise three ways: the untouched scaffold fails, the solution passes, and each wrong query listed under "Also fails" in `SPEC.md` fails.
+- `tests/test_engine_smoke.py` walks every exercise through the real CLI: the untouched scaffold fails and the solution passes.
+- `tests/test_sql_exercises.py` reads each wrong query under "Also fails (tested)" in `SPEC.md`. Each one must run without an SQL error and still fail the check. Keep that wording and the indented `sql` block when you add one.
+
+Every test works in its own temporary copy, so tests of several agents can run at the same time.
 
 ## Quizzes
 
-One file per stage, 8 to 12 questions, on the topics listed at the end of each stage in `SPEC.md`. Format as in `learn_terminal/quiz/stage7.yaml`: `multiple_choice` with options `a` to `d` or True/False, an `explanation`, and a `related_item` that names an item id from this stage.
+One file per stage, 8 to 12 questions, on the topics listed at the end of each stage in `SPEC.md`. Format as in `learn_git_github/quiz/stage1.yaml`: `multiple_choice` with options `a` to `d` or True/False, an `explanation`, and a `related_item` that names an item id from this stage.
 
 - The correct option must not be the longest one.
 - Spread the correct answers across a, b, c and d.
+- The engine shuffles the options. In an explanation write "option b" for the option with key `b`. Never write "the first option" or "all of the above".
 - Prefer "what does this query return?" to "what is the definition of?". Run each query before you write its answer.
 
-## Drawings
+## Building lessons and drawings
 
-Render one with `uv run python drawings/render.py drawings/src/stageN/<id>/NN_name.js`, and link it in the lesson as `![what the picture shows](../../images/stageN/<id>/NN_name.png)`.
+**Lessons.** The source is `lessons/stageN/<id>.md`, where `<id>` is the item id in `curriculum.yaml`. The build writes `<id>.html` next to it. Commit both. Never edit `.html` by hand. Build one page, from the repo root:
 
-Use the hub's hand-drawn style: ink on white, one violet highlight on the point, at most one blue accent. Each lesson needs at least one drawing; `SPEC.md` describes it. Draw real rows with real values. The alt text says what the picture shows. Open every rendered PNG and check for cut-off text, overlaps and wrong data.
+```bash
+uv run --no-sync python build_lessons.py lessons/stageN/<id>.md
+```
+
+Always name the file. Without a path it rebuilds every page, also those of other agents.
+
+**Drawings.** The source is `drawings/src/stageN/<lesson id>/NN_name.js` (`01_`, `02_` in the order of the page). It renders to `images/stageN/<lesson id>/NN_name.png`. Commit both. Render one, from the repo root:
+
+```bash
+~/.nvm/versions/node/v22.23.2/bin/node drawings/render.mjs drawings/src/stageN/<id>/NN_name.js
+```
+
+It needs Node 20 or newer; the path above is Node 22 on the author's Mac. Always name the file here too. On a new machine, first run `npm ci` and `npx playwright install chromium-headless-shell` in `drawings/`.
+
+A drawing file starts with these comments. The renderer reads the size and the output path from them:
+
+```js
+// size: 2000x1100
+// out: images/stageN/<id>/NN_name.png
+// Reader gets: <one sentence: what the reader understands at a glance>
+```
+
+The rest is plain JavaScript with the helpers of `render.mjs`: `rect ell line curve arrow highlight text lines cyl frame person signature`, and the colours `INK`, `GREY`, `BLUE`, `VIOLET`. `W` and `H` are the canvas size. Start from `drawings/src/stage0/welcome/01_table_row_column.js`.
+
+Link it in the lesson with alt text that says what the picture shows:
+
+```markdown
+![what the picture shows](../../images/stageN/<id>/NN_name.png)
+```
+
+Style:
+
+- Canvas 2000 wide, 900 to 1200 tall. The page shows it at about 812 px, so keep text at 34 px or bigger (code 36 to 44).
+- Hand-drawn rough.js ink on white. Every word in the handwriting font.
+- At most one violet `highlight()`, behind the thing to see first, drawn before the ink. At most one `BLUE` accent. Everything else is black or grey.
+- Real rows with real values from `homestay.duckdb`, not icons and no logos.
+- `signature()` at the end, with nothing over it.
+
+Each lesson needs at least one drawing; `SPEC.md` describes it. Open every rendered PNG and check for cut-off text, overlaps and wrong data.
 
 ## Rules for agents working in parallel
 
 - Touch only your own stage's files: `lessons/stageN/`, `exercises/stageN/`, `originals/stageN/`, `solutions/stageN/`, `hints/stageN/`, `quiz/stageN.yaml`, and its drawings and images.
-- Do not edit `curriculum.yaml`, `data/`, `verifier/` or the tests. If something there is wrong, say so in your report.
+- Do not edit `curriculum.yaml`, `data/`, `cli/`, `verifier/`, `build_lessons.py`, `drawings/render.mjs`, `GLOSSARY.md` or the tests. If something there is wrong, say so in your report.
+- Do not run the `sql-learn` session or `sql-learn verify` in a shared checkout: they write the same `progress.txt`. Use `pytest -k <id>`. `sql-learn reset` deletes `homestay.duckdb` for everybody.
+- Use `uv run --no-sync`, so agents do not rebuild `.venv` at the same time.
 - Do not commit or push unless your task says so.
 - Do not link to private repos of the organisation (the dbt, Airflow and Spark courses).

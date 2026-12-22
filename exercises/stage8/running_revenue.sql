@@ -1,0 +1,15 @@
+-- Exercise: Running revenue in January
+--
+-- Did January reach the target, and on which day?
+--
+-- Task:
+--   Use the payments with the status paid that were created in January 2020.
+--   Return one row per day that has any, in date order, with these columns:
+--     - day
+--     - revenue: the sum of amount on that day
+--     - running_revenue: the sum from the start of January up to and including
+--       that day
+--
+-- Check it: press v in sql-learn. Expect 23 rows, in the order asked for.
+
+-- TODO: write your query below this line.

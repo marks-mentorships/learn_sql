@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Welcome to SQL</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto}pre code{background:none;padding:0;font-family:Menlo,Consolas,monospace;line-height:1.2}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Welcome to SQL</h1>
+<p>An app writes every booking, user and payment to a <strong>database</strong>. A database keeps its data in <strong>tables</strong>. A table has named <strong>columns</strong> and any number of <strong>rows</strong>.</p>
+<p><img alt="The first three rows of the cities table. One row is one city, one column holds the name of every city, and one cell holds one value." src="../../images/stage0/welcome/01_table_row_column.png" /></p>
+<h2>What SQL is</h2>
+<p><strong>SQL</strong> is the language you use to ask a database for rows. You describe the rows you want. The database works out how to get them.</p>
+<pre><code class="language-sql">SELECT name, region FROM cities;
+</code></pre>
+<pre><code class="language-text">┌──────────────────┬─────────┐
+│       name       │ region  │
+│     varchar      │ varchar │
+├──────────────────┼─────────┤
+│ Hanoi            │ North   │
+│ Ho Chi Minh City │ South   │
+│ Da Nang          │ Central │
+│ Hoi An           │ Central │
+│ Hue              │ Central │
+│ Da Lat           │ Central │
+│ Hai Phong        │ North   │
+│ Sa Pa            │ North   │
+└──────────────────┴─────────┘
+</code></pre>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

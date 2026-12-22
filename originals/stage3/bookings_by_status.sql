@@ -1,0 +1,12 @@
+-- Exercise: Bookings per status
+--
+-- Linh asks how many bookings were cancelled, and how that compares with the
+-- rest.
+--
+-- Task:
+--   Return one row per booking status, with the largest group first.
+--   Columns: status, bookings (the number of bookings).
+--
+-- Check it: press v in sql-learn. Expect 3 rows, in the order asked for.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,12 @@
+-- Exercise: Combine AND and OR
+--
+-- A guest asks for something cheap in Hanoi or Ho Chi Minh City.
+--
+-- Task:
+--   Return the active listings that are in city 1 (Hanoi) or city 2 (Ho Chi
+--   Minh City) and cost less than 50 per night.
+--   Columns: id, title, city_id, price_per_night.
+--
+-- Check it: press v in sql-learn. Expect 5 rows.
+
+-- TODO: write your query below this line.

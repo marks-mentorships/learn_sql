@@ -1,0 +1,20 @@
+-- Exercise: Build the database
+--
+-- Everything you run by hand in this course reads this file.
+--
+-- Task:
+--   You do not write SQL in this file. Do the steps in your second terminal
+--   tab.
+--   1. Go to the course folder and activate the environment:
+--       cd ~/learn_sql
+--       source .venv/bin/activate
+--   2. Check the version. It must start with v2.0.1:
+--       duckdb --version
+--   3. Build the database. It prints nothing when it works:
+--       duckdb homestay.duckdb -f data/load.sql
+--   4. Look at the result:
+--       duckdb -readonly homestay.duckdb -c ".tables"
+--
+-- Check it: press v in sql-learn.
+
+-- Nothing to write here. Press v in sql-learn when homestay.duckdb exists.

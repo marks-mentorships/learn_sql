@@ -1,0 +1,19 @@
+-- Exercise: The founder's report
+--
+-- Linh's last question of the month: how is each city doing? This uses every
+-- stage.
+--
+-- Task:
+--   Return one row per city, all 8 of them, sorted by revenue_rank and then by
+--   city. Columns:
+--     - city: the city name
+--     - bookings: the number of its bookings that are not cancelled, 0 if
+--       there are none
+--     - paid_revenue: the sum of its payments with the status paid, 0 if there
+--       are none
+--     - revenue_rank: its rank by paid_revenue, highest first; equal cities
+--       share a rank and the next rank is skipped (RANK)
+--
+-- Check it: press v in sql-learn. Expect 8 rows, in the order asked for.
+
+-- TODO: write your query below this line.

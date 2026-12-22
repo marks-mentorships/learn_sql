@@ -1,0 +1,13 @@
+-- Exercise: Two dearest listings per city
+--
+-- The home page shows two premium listings for each city.
+--
+-- Task:
+--   For each city with listings, return its two most expensive listings. If
+--   prices are equal, the lower id comes first.
+--   Columns: city_id, title, price_per_night, position (1 for the most
+--   expensive, 2 for the next).
+--
+-- Check it: press v in sql-learn. Expect 12 rows.
+
+-- TODO: write your query below this line.

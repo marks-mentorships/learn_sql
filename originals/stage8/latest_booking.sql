@@ -1,0 +1,13 @@
+-- Exercise: Each guest's latest booking
+--
+-- Support opens a chat and wants the guest's last booking. One guest clicked
+-- twice in the same second.
+--
+-- Task:
+--   Return one row per user who has bookings: the most recently created
+--   booking. If two were created at the same moment, take the higher id.
+--   Columns: user_id, booking_id, created_at.
+--
+-- Check it: press v in sql-learn. Expect 27 rows.
+
+-- TODO: write your query below this line.

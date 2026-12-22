@@ -1,0 +1,14 @@
+-- Exercise: A contact for every user
+--
+-- Support needs one contact per user, and some users gave an email, some a
+-- phone, some neither.
+--
+-- Task:
+--   Return one row per user with these columns:
+--     - name
+--     - contact: the email if there is one, otherwise the phone, otherwise the
+--       text no contact
+--
+-- Check it: press v in sql-learn. Expect 40 rows.
+
+-- TODO: write your query below this line.

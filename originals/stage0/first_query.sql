@@ -1,0 +1,14 @@
+-- Exercise: Your first query
+--
+-- This is the loop for every exercise: edit the file, run it, press v.
+--
+-- Task:
+--   Return every city: columns id, name and region.
+--
+-- Tip:
+--   Run it in your second tab with this command:
+--       duckdb -readonly homestay.duckdb -f exercises/stage0/first_query.sql
+--
+-- Check it: press v in sql-learn. Expect 8 rows.
+
+-- TODO: write your query below this line.

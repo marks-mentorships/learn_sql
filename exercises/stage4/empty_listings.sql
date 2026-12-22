@@ -1,0 +1,11 @@
+-- Exercise: Listings nobody booked
+--
+-- These hosts need help with their photos and prices.
+--
+-- Task:
+--   Return the listings that have never been booked.
+--   Columns: id, title.
+--
+-- Check it: press v in sql-learn. Expect 3 rows.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,14 @@
+-- Exercise: Bookings per month
+--
+-- The first chart of the company: bookings per month.
+--
+-- Task:
+--   Return one row per month in which bookings were created, oldest month
+--   first.
+--   Columns:
+--     - month: the first day of the month
+--     - bookings: the number of bookings created in that month
+--
+-- Check it: press v in sql-learn. Expect 6 rows, in the order asked for.
+
+-- TODO: write your query below this line.

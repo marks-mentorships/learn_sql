@@ -1,0 +1,15 @@
+-- Exercise: Price against the city average
+--
+-- A price means little until you compare it with its neighbours.
+--
+-- Task:
+--   Return one row per active listing with these columns:
+--     - title
+--     - city_id
+--     - price_per_night
+--     - city_avg: the average price of the active listings in the same city,
+--       rounded to 2 decimals
+--
+-- Check it: press v in sql-learn. Expect 21 rows.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,12 @@
+-- Exercise: Find the bookings that repeat
+--
+-- Before you join payments, find out how many bookings have more than one
+-- payment row.
+--
+-- Task:
+--   Return one row per booking that has more than one row in payments.
+--   Columns: booking_id, payment_rows (how many rows it has).
+--
+-- Check it: press v in sql-learn. Expect 106 rows.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,12 @@
+-- Exercise: Add the city name
+--
+-- People read city names, not city ids.
+--
+-- Task:
+--   Return one row per listing with these columns:
+--     - title
+--     - city: the name of its city
+--
+-- Check it: press v in sql-learn. Expect 24 rows.
+
+-- TODO: write your query below this line.

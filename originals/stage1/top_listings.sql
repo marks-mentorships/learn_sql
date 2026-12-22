@@ -1,0 +1,12 @@
+-- Exercise: The five most expensive listings
+--
+-- Two listings cost the same, and only one of them fits in the top five.
+--
+-- Task:
+--   Return the five most expensive listings, most expensive first.
+--   Columns: id, title, price_per_night.
+--   If two listings cost the same, the lower id comes first.
+--
+-- Check it: press v in sql-learn. Expect 5 rows, in the order asked for.
+
+-- TODO: write your query below this line.

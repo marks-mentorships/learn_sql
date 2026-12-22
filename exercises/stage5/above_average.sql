@@ -1,0 +1,12 @@
+-- Exercise: Dearer than average
+--
+-- Linh asks which listings cost more than the average listing.
+--
+-- Task:
+--   Return the listings whose price per night is higher than the average price
+--   per night of all listings.
+--   Columns: title, price_per_night.
+--
+-- Check it: press v in sql-learn. Expect 8 rows.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,15 @@
+-- Exercise: Nights and lead time
+--
+-- Long stays need a cleaner in the middle. How long before the stay do people
+-- book?
+--
+-- Task:
+--   Return the completed bookings (status is completed) of 5 nights or more,
+--   with these columns:
+--     - id
+--     - nights: the number of days from check_in to check_out
+--     - lead_days: the number of days from the date of created_at to check_in
+--
+-- Check it: press v in sql-learn. Expect 59 rows.
+
+-- TODO: write your query below this line.

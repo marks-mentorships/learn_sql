@@ -1,0 +1,14 @@
+-- Exercise: Every day of January, zeros included
+--
+-- The support team wants to know which days were quiet.
+--
+-- Task:
+--   Return one row for each of the 31 days of January 2020, in date order.
+--   Columns:
+--     - day
+--     - bookings: the number of bookings created on that day, 0 if there were
+--       none
+--
+-- Check it: press v in sql-learn. Expect 31 rows, in the order asked for.
+
+-- TODO: write your query below this line.

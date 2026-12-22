@@ -1,10 +1,16 @@
 .venv/
 __pycache__/
+*.py[cod]
 *.egg-info/
 .pytest_cache/
+build/
 .DS_Store
+# No trailing slash: it may be a symlink
+drawings/node_modules
 
 # Per-learner state
 progress.txt
+curriculum.html
+certificate.html
 homestay.duckdb
 homestay.duckdb.wal

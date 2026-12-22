@@ -1,0 +1,12 @@
+-- Exercise: Search text in any case
+--
+-- Hosts type titles by hand: Lakeside, West Lake, lake, Lakehouse.
+--
+-- Task:
+--   Return every listing whose title contains the word lake, in any mix of
+--   upper and lower case.
+--   Columns: id, title.
+--
+-- Check it: press v in sql-learn. Expect 4 rows.
+
+-- TODO: write your query below this line.

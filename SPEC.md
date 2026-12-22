@@ -45,8 +45,6 @@ Pin both exactly, and move them together. The plan checks and the error texts in
 
 `requires:` in `curriculum.yaml` holds this for the engine's `doctor` command: Python 3.11 or newer, and `uv`. No Docker, no ports, no account, no other command line tool. After installation the course works offline.
 
-`requires:` is a new top-level key. The curriculum loader in learn_snowflake ignores it. Confirm its shape against the engine once `doctor` exists.
-
 ## Files
 
 | Path | What it holds |
@@ -147,7 +145,7 @@ Other cases:
 
 Use `sql_matches` only when the task names the tool to use (one exercise). In all other cases any query with the right result passes.
 
-The code below passed every check listed in this file, on the base classes of learn_snowflake (`verifier/base.py`). When the shared engine provides `BaseVerifier`, `TestResult` and `VerifyResult`, change that one import.
+The code below passes every check listed in this file, on the base classes of `learn_engine` v0.1.1. `tests/test_sql_exercises.py` runs them.
 
 `verifier/sql.py`:
 
@@ -167,9 +165,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import duckdb
-import yaml
-
-from .base import BaseVerifier, TestResult, VerifyResult
+from learn_engine import BaseVerifier, TestResult, VerifyResult, find_item_spec
 
 ROOT = Path(os.environ.get("COURSE_ROOT", Path(__file__).parent.parent)).resolve()
 TIMEOUT_SECONDS = 10
@@ -286,11 +282,8 @@ def first_line(error: Exception) -> str:
 
 class SqlVerifier(BaseVerifier):
     def verify(self, exercise_path: str) -> VerifyResult:
-        path = Path(exercise_path).resolve()
-        stages = yaml.safe_load((ROOT / "curriculum.yaml").read_text())["stages"]
-        item = next(i for s in stages for i in s["items"]
-                    if i.get("exercise") and (ROOT / i["exercise"]).resolve() == path)
-        sql = path.read_text()
+        item = find_item_spec(ROOT, exercise_path)
+        sql = Path(exercise_path).read_text()
         tests = []
         for rule in item["sql_checks"]["rules"]:
             check, name = RULES[rule["type"]]

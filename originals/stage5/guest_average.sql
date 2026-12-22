@@ -1,0 +1,16 @@
+-- Exercise: Bookings per guest, on average
+--
+-- How often does a guest book? Count per guest first, then average.
+--
+-- Task:
+--   Use a CTE (WITH). In the first step count the bookings of each user who
+--   has any. In the second step summarise the counts.
+--   Return one row with these columns:
+--     - guests: how many users have made a booking
+--     - avg_bookings: the average number of bookings per such user, rounded to
+--       2 decimals
+--     - max_bookings: the most bookings made by one user
+--
+-- Check it: press v in sql-learn. Expect 1 row.
+
+-- TODO: write your query below this line.

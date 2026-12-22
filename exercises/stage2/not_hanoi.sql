@@ -1,0 +1,12 @@
+-- Exercise: Users outside Hanoi
+--
+-- Linh plans a visit-Hanoi campaign for everybody not known to live there.
+--
+-- Task:
+--   Return every user who is not known to live in Hanoi. Users with no home
+--   city count too.
+--   Columns: id, name, home_city.
+--
+-- Check it: press v in sql-learn. Expect 32 rows.
+
+-- TODO: write your query below this line.

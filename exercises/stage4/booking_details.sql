@@ -1,0 +1,14 @@
+-- Exercise: Join four tables
+--
+-- The operations team calls every guest with a confirmed booking.
+--
+-- Task:
+--   Return one row per booking with the status confirmed, with these columns:
+--     - booking_id
+--     - guest: the name of the user who booked
+--     - listing: the title of the listing
+--     - city: the name of the listing's city
+--
+-- Check it: press v in sql-learn. Expect 21 rows.
+
+-- TODO: write your query below this line.

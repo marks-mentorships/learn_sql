@@ -1,0 +1,14 @@
+-- Exercise: One word, two revenues
+--
+-- Hoa counts only paid money. Bao counts paid and pending. Show both, so the
+-- meeting can end.
+--
+-- Task:
+--   Return one row per city that has payments, with these columns:
+--     - city: the city name
+--     - paid_revenue: the sum of payments with the status paid
+--     - expected_revenue: the sum of payments with the status paid or pending
+--
+-- Check it: press v in sql-learn. Expect 6 rows.
+
+-- TODO: write your query below this line.

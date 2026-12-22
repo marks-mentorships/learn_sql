@@ -1,0 +1,16 @@
+-- Exercise: Cancel rate per listing
+--
+-- Ten cancellations out of ten bookings and ten out of a hundred are different
+-- problems.
+--
+-- Task:
+--   Return one row per listing that has bookings, with these columns:
+--     - listing_id
+--     - bookings: all its bookings
+--     - cancelled: how many of them have the status cancelled
+--     - cancel_pct: cancelled as a percentage of bookings, rounded to 1
+--       decimal
+--
+-- Check it: press v in sql-learn. Expect 21 rows.
+
+-- TODO: write your query below this line.

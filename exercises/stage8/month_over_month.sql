@@ -1,0 +1,16 @@
+-- Exercise: Month over month
+--
+-- Linh asks the question every founder asks: are we growing?
+--
+-- Task:
+--   Return one row per month in which bookings were created, oldest first,
+--   with these columns:
+--     - month: the first day of the month
+--     - bookings: the number of bookings created
+--     - previous: the number in the month before (NULL for the first month)
+--     - change_pct: the change from the month before in percent, rounded to 1
+--       decimal (NULL for the first month)
+--
+-- Check it: press v in sql-learn. Expect 6 rows, in the order asked for.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,13 @@
+-- Exercise: Completed bookings per city, zeros included
+--
+-- Linh wants to see all 8 cities, also those with nothing yet.
+--
+-- Task:
+--   Return one row per city, all 8 of them, with these columns:
+--     - city: the city name
+--     - bookings: the number of completed bookings (status is completed) for
+--       listings in that city, 0 if there are none
+--
+-- Check it: press v in sql-learn. Expect 8 rows.
+
+-- TODO: write your query below this line.

@@ -1,0 +1,14 @@
+-- Exercise: Four numbers about bookings
+--
+-- The numbers go on one slide, so each one must mean what its name says.
+--
+-- Task:
+--   Return one row about the whole bookings table with these columns:
+--     - bookings: how many bookings there are
+--     - rated: how many of them have a rating
+--     - guests: how many different users made a booking
+--     - avg_rating: the average rating, rounded to 2 decimals
+--
+-- Check it: press v in sql-learn. Expect 1 row.
+
+-- TODO: write your query below this line.
