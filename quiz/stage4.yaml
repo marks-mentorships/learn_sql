@@ -1,0 +1,113 @@
+topic: stage4
+questions:
+  - id: stage4_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`listings JOIN cities ON cities.id = listings.city_id`: what happens to a city that has no listings?"
+    options:
+      a: "It is not in the result at all"
+      b: "It appears once, with NULL for the listing columns"
+      c: "It appears once for every listing in the table"
+      d: "The query stops with an error that names the city"
+    answer: a
+    explanation: |
+      `JOIN` alone is an inner join. It keeps only rows with a match on both sides. Option b describes a left join that starts from `cities`.
+    related_item: inner_join
+
+  - id: stage4_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In `cities AS c LEFT JOIN listings AS l`, what does `l.title` hold for a city with no listings?"
+    options:
+      a: "An empty text value, written as two quotes"
+      b: "NULL"
+      c: "The title of the nearest listing above it"
+      d: "The number 0"
+    answer: b
+    explanation: |
+      A left join keeps the left row and fills every column of the right table with NULL.
+    related_item: left_join
+
+  - id: stage4_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Which condition joins each booking to the guest who made it?"
+    options:
+      a: "`users.id = bookings.id`"
+      b: "`users.id = bookings.listing_id`"
+      c: "`users.id = bookings.user_id`"
+      d: "`users.name = bookings.user_id`"
+    answer: c
+    explanation: |
+      `bookings.user_id` is a foreign key that holds a `users.id`. Option a compares two unrelated ids. It runs without an error and returns the wrong guests.
+    related_item: booking_details
+
+  - id: stage4_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A query joins `users AS u` and `cities AS c`. Why does `SELECT name` fail, while `SELECT u.name` works?"
+    options:
+      a: "`name` is a reserved word and needs a prefix"
+      b: "Every column in a join needs an alias, always"
+      c: "`name` can only be read from the first table"
+      d: "Both tables have `name`, so it is ambiguous"
+    answer: d
+    explanation: |
+      DuckDB cannot tell which `name` you mean. A prefix is required only when more than one table has the column, but writing it on every column makes a join easier to read.
+    related_item: inner_join
+
+  - id: stage4_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`cities AS c LEFT JOIN listings AS l ON l.city_id = c.id WHERE l.price_per_night > 90`. Which cities are in the result?"
+    options:
+      a: "All 8 cities, with NULL where no listing costs that much"
+      b: "Only cities with a listing above 90"
+      c: "Only cities that have no listing above 90"
+      d: "All cities that have at least one listing"
+    answer: b
+    explanation: |
+      `WHERE` runs after the join. A NULL price is not above 90, so those rows are removed. To keep all 8 cities, move the price condition into `ON`, which gives the result in option a.
+    related_item: left_join
+
+  - id: stage4_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You left join `cities` to `listings` and group by city. Sa Pa has no listings. What do `COUNT(*)` and `COUNT(l.id)` show for Sa Pa?"
+    options:
+      a: "0 and 0"
+      b: "0 and 1"
+      c: "1 and 0"
+      d: "1 and 1"
+    answer: c
+    explanation: |
+      Sa Pa still has one row, with NULL on the listing side. `COUNT(*)` counts that row. `COUNT(l.id)` skips the NULL.
+    related_item: bookings_per_city
+
+  - id: stage4_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "After `listings AS l LEFT JOIN bookings AS b ON b.listing_id = l.id`, which line keeps only the listings nobody booked?"
+    options:
+      a: "`WHERE b.id IS NULL`"
+      b: "`WHERE b.id = NULL`"
+      c: "`WHERE b.rating IS NULL`"
+      d: "`AND b.id IS NULL`"
+    answer: a
+    explanation: |
+      Test the key of the right table in `WHERE`. `= NULL` is never true. `rating` is also NULL on real bookings. A line starting with `AND` would stay part of `ON`, so every listing would come back.
+    related_item: empty_listings
+
+  - id: stage4_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "`listings` has 24 rows and `cities` has 8. `listings AS l JOIN cities AS c ON c.id = l.id` compares the wrong columns. What do you get?"
+    options:
+      a: "An error, because the keys do not match"
+      b: "24 rows, each with the right city name"
+      c: "192 rows, one for every possible pair"
+      d: "8 rows, mostly with the wrong city"
+    answer: d
+    explanation: |
+      The query is valid SQL, so there is no error. Only listing ids 1 to 8 find a city with the same number. Join the foreign key `l.city_id` to `c.id`.
+    related_item: listing_city

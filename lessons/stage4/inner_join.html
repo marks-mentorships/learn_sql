@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>INNER JOIN: follow the keys</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>INNER JOIN: follow the keys</h1>
+<h2>Why join</h2>
+<p><code>listings</code> does not store the name of a city. It stores <code>city_id</code>, a number. The name is in <code>cities</code>, in the row with that <code>id</code>.</p>
+<p>A column that holds the <code>id</code> of a row in another table is a <strong>foreign key</strong>. The <code>id</code> it points at is the <strong>primary key</strong>. A <strong>join</strong> puts the two rows side by side.</p>
+<p><img alt="Two listings and three cities. Each city_id points at the city with the same id, and the joined rows are below. Sa Pa has no listing here, so it is not in the result." src="../../images/stage4/inner_join/01_follow_key.png" /></p>
+<h2>The syntax</h2>
+<pre><code class="language-sql">SELECT l.title, c.name AS city
+FROM listings AS l
+JOIN cities AS c ON c.id = l.city_id
+WHERE l.price_per_night &gt; 90
+ORDER BY l.id;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────┐
+│        title        │  city   │
+│       varchar       │ varchar │
+├─────────────────────┼─────────┤
+│ My Khe Villa        │ Da Nang │
+│ Garden Villa Hue    │ Hue     │
+│ Han River Penthouse │ Da Nang │
+└─────────────────────┴─────────┘
+</code></pre>
+<ul>
+<li><code>FROM listings AS l</code> starts with the listings and gives the table the short name <code>l</code>. This is a <strong>table alias</strong>.</li>
+<li><code>JOIN cities AS c</code> adds the cities.</li>
+<li><code>ON c.id = l.city_id</code> says which rows belong together. This is the <strong>join condition</strong>.</li>
+<li><code>l.title</code> and <code>c.name</code> say which table each column comes from.</li>
+</ul>
+<p>Once a table has an alias, use the alias. <code>listings.title</code> is an error after <code>listings AS l</code>.</p>
+<h2>INNER keeps only matches</h2>
+<p><code>JOIN</code> alone means <code>INNER JOIN</code>. An <strong>inner join</strong> keeps a row only when it has a match on both sides. A city with no listing does not appear. A row with an empty foreign key matches nothing, so it is dropped too.</p>
+<h2>Several joins</h2>
+<p>Each <code>JOIN</code> adds one table to the result so far. Booking 44 knows its user and its listing only by number:</p>
+<pre><code class="language-sql">SELECT b.id, u.name AS guest, l.title
+FROM bookings AS b
+JOIN users AS u ON u.id = b.user_id
+JOIN listings AS l ON l.id = b.listing_id
+WHERE b.id = 44;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────────┬───────────────┐
+│  id   │    guest    │     title     │
+│ int32 │   varchar   │    varchar    │
+├───────┼─────────────┼───────────────┤
+│    44 │ Emma Wilson │ Lakeside Room │
+└───────┴─────────────┴───────────────┘
+</code></pre>
+<p>Each <code>JOIN</code> has its own <code>ON</code>. <code>WHERE</code> comes after the last join.</p>
+<h2>Say which name</h2>
+<p><code>users</code> and <code>cities</code> both have a column called <code>name</code>. If you write only <code>name</code>, DuckDB cannot know which one you mean:</p>
+<pre><code class="language-sql">SELECT name
+FROM listings AS l
+JOIN users AS u ON u.id = l.host_id
+JOIN cities AS c ON c.id = l.city_id;
+</code></pre>
+<pre><code class="language-text">Binder Error: Ambiguous reference to column name &quot;name&quot; (use: 'u.&quot;name&quot;' or 'c.&quot;name&quot;')
+
+LINE 1: SELECT name
+               ^^^^
+</code></pre>
+<p>Write the alias, and rename the columns so the reader can tell them apart: <code>u.name AS host</code>, <code>c.name AS city</code>.</p>
+<h2>A table can join itself</h2>
+<p><code>users.referred_by</code> holds the <code>id</code> of another user. Use <code>users</code> twice, with two aliases: <code>u</code> for the new user and <code>r</code> for the person who referred them.</p>
+<pre><code class="language-sql">SELECT u.name AS guest, r.name AS referred_by
+FROM users AS u
+JOIN users AS r ON r.id = u.referred_by
+ORDER BY u.id
+LIMIT 4;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬──────────────┐
+│    guest     │ referred_by  │
+│   varchar    │   varchar    │
+├──────────────┼──────────────┤
+│ Grace Lee    │ Emma Wilson  │
+│ Jack Brown   │ Farid Hassan │
+│ Lena Fischer │ Ben Carter   │
+│ Minh Do      │ Alice Tran   │
+└──────────────┴──────────────┘
+</code></pre>
+<p>Without <code>LIMIT</code>, this query returns 17 rows, not 40. The other 23 users have no <code>referred_by</code>, so the inner join drops them.</p>
+<h2>Common mistakes</h2>
+<p><strong>Joining the wrong columns.</strong> <code>ON c.id = l.id</code> compares a city id with a listing id. It runs without an error:</p>
+<pre><code class="language-sql">SELECT l.id, l.title, l.city_id, c.name AS city
+FROM listings AS l
+JOIN cities AS c ON c.id = l.id
+ORDER BY l.id
+LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────────────────┬─────────┬──────────────────┐
+│  id   │         title          │ city_id │       city       │
+│ int32 │        varchar         │  int32  │     varchar      │
+├───────┼────────────────────────┼─────────┼──────────────────┤
+│     1 │ Old Quarter Loft       │       1 │ Hanoi            │
+│     2 │ Lakeside Room          │       1 │ Ho Chi Minh City │
+│     3 │ West Lake Family House │       1 │ Da Nang          │
+└───────┴────────────────────────┴─────────┴──────────────────┘
+</code></pre>
+<p>All three listings are in city 1, Hanoi. Only the first row is right, and only by luck. Without <code>LIMIT</code> there are 8 rows instead of 24, because there are only 8 city ids. Join the foreign key to the <code>id</code> it points at.</p>
+<p><strong>A bare column name that two tables have.</strong> DuckDB stops with the <code>Ambiguous reference</code> error above. Add the alias.</p>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

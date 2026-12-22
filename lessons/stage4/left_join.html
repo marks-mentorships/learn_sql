@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>LEFT JOIN: keep the rows without a match</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>LEFT JOIN: keep the rows without a match</h1>
+<h2>Keep every row on the left</h2>
+<p>Two cities have no listings. An inner join drops them. A <strong>left join</strong> keeps every row of the left table, the one before <code>LEFT JOIN</code>. Where nothing matches, the columns of the right table are NULL.</p>
+<pre><code class="language-sql">SELECT c.name AS city, l.id, l.title
+FROM cities AS c
+LEFT JOIN listings AS l ON l.city_id = c.id
+WHERE c.region = 'North'
+ORDER BY c.id, l.id;
+</code></pre>
+<pre><code class="language-text">┌───────────┬───────┬────────────────────────┐
+│   city    │  id   │         title          │
+│  varchar  │ int32 │        varchar         │
+├───────────┼───────┼────────────────────────┤
+│ Hanoi     │     1 │ Old Quarter Loft       │
+│ Hanoi     │     2 │ Lakeside Room          │
+│ Hanoi     │     3 │ West Lake Family House │
+│ Hanoi     │     4 │ Train Street Studio    │
+│ Hanoi     │    22 │ Tiny Lakehouse         │
+│ Hai Phong │  NULL │ NULL                   │
+│ Sa Pa     │  NULL │ NULL                   │
+└───────────┴───────┴────────────────────────┘
+</code></pre>
+<p><img alt="Hanoi matches five listings. Hai Phong and Sa Pa match nothing, so their listing side is NULL. For such a city COUNT(*) gives 1 and COUNT(l.id) gives 0." src="../../images/stage4/left_join/01_keep_left.png" /></p>
+<h2>Find what is missing</h2>
+<p>To see only the rows without a match, keep the rows where the right table&rsquo;s <code>id</code> is NULL. This is called an <strong>anti-join</strong>.</p>
+<pre><code class="language-sql">SELECT c.name AS city
+FROM cities AS c
+LEFT JOIN listings AS l ON l.city_id = c.id
+WHERE l.id IS NULL
+ORDER BY c.name;
+</code></pre>
+<pre><code class="language-text">┌───────────┐
+│   city    │
+│  varchar  │
+├───────────┤
+│ Hai Phong │
+│ Sa Pa     │
+└───────────┘
+</code></pre>
+<p>Use <code>IS NULL</code>. <code>l.id = NULL</code> is never true and returns no rows.</p>
+<h2>Count zeros correctly</h2>
+<p><code>COUNT(*)</code> counts rows. A city with no listings still has one row, so it counts as 1. <code>COUNT(l.id)</code> counts only the values that are not NULL, so it gives 0.</p>
+<pre><code class="language-sql">SELECT c.name, COUNT(*) AS wrong_count, COUNT(l.id) AS listings
+FROM cities AS c
+LEFT JOIN listings AS l ON l.city_id = c.id
+WHERE c.region = 'North'
+GROUP BY c.name
+ORDER BY c.name;
+</code></pre>
+<pre><code class="language-text">┌───────────┬─────────────┬──────────┐
+│   name    │ wrong_count │ listings │
+│  varchar  │    int64    │  int64   │
+├───────────┼─────────────┼──────────┤
+│ Hai Phong │           1 │        0 │
+│ Hanoi     │           5 │        5 │
+│ Sa Pa     │           1 │        0 │
+└───────────┴─────────────┴──────────┘
+</code></pre>
+<h2>ON or WHERE</h2>
+<p>Say you want every city, with its listings above 90 dollars a night if it has any. The price is a condition on the right table. Put it in <code>ON</code>:</p>
+<pre><code class="language-sql">SELECT c.name AS city, l.title
+FROM cities AS c
+LEFT JOIN listings AS l ON l.city_id = c.id AND l.price_per_night &gt; 90
+ORDER BY c.id, l.id;
+</code></pre>
+<pre><code class="language-text">┌──────────────────┬─────────────────────┐
+│       city       │        title        │
+│     varchar      │       varchar       │
+├──────────────────┼─────────────────────┤
+│ Hanoi            │ NULL                │
+│ Ho Chi Minh City │ NULL                │
+│ Da Nang          │ My Khe Villa        │
+│ Da Nang          │ Han River Penthouse │
+│ Hoi An           │ NULL                │
+│ Hue              │ Garden Villa Hue    │
+│ Da Lat           │ NULL                │
+│ Hai Phong        │ NULL                │
+│ Sa Pa            │ NULL                │
+└──────────────────┴─────────────────────┘
+</code></pre>
+<p>All 8 cities are there. Now move the same condition to <code>WHERE</code>:</p>
+<pre><code class="language-sql">SELECT c.name AS city, l.title
+FROM cities AS c
+LEFT JOIN listings AS l ON l.city_id = c.id
+WHERE l.price_per_night &gt; 90
+ORDER BY c.id, l.id;
+</code></pre>
+<pre><code class="language-text">┌─────────┬─────────────────────┐
+│  city   │        title        │
+│ varchar │       varchar       │
+├─────────┼─────────────────────┤
+│ Da Nang │ My Khe Villa        │
+│ Da Nang │ Han River Penthouse │
+│ Hue     │ Garden Villa Hue    │
+└─────────┴─────────────────────┘
+</code></pre>
+<p><code>ON</code> decides which rows match. <code>WHERE</code> filters the result after the join. In a city with no match the price is NULL, and <code>NULL &gt; 90</code> is not true, so <code>WHERE</code> removes the row. The left join now acts like an inner join.</p>
+<p>So:</p>
+<ul>
+<li>A condition that limits which <strong>right</strong> rows match goes in <code>ON</code>.</li>
+<li>A condition on the <strong>left</strong> table, such as <code>c.region = 'North'</code>, goes in <code>WHERE</code>.</li>
+<li>The test for a missing match, <code>l.id IS NULL</code>, also goes in <code>WHERE</code>. It must run after the join.</li>
+</ul>
+<h2>More than one join</h2>
+<p>A later plain <code>JOIN</code> that uses the right table can remove the rows you just kept. The NULL in <code>l.id</code> matches nothing. When you chain from a left-joined table, use <code>LEFT JOIN</code> again.</p>
+<h2>Direction</h2>
+<p><code>RIGHT JOIN</code> does the same from the other side: it keeps every row of the table after the word <code>JOIN</code>. <code>FROM listings AS l RIGHT JOIN cities AS c</code> keeps every city. Most teams write only <code>LEFT JOIN</code> and put the table they want to keep first.</p>
+<h2>Common mistakes</h2>
+<p><strong>Filtering the right table in <code>WHERE</code>.</strong> After <code>LEFT JOIN listings</code>, a line such as <code>WHERE l.is_active</code> removes the cities you wanted to keep.</p>
+<p><strong>Testing the wrong column for NULL.</strong> To find listings nobody booked, test the key <code>b.id</code>. A column such as <code>b.rating</code> is also NULL on many real bookings. With <code>WHERE b.rating IS NULL</code>, every one of the 24 listings comes back, but only 3 have no booking.</p>
+<p><strong>Using <code>COUNT(*)</code> for zeros.</strong> Count the <code>id</code> of the right table.</p>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
