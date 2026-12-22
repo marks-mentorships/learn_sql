@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CASE: turn values into labels</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>CASE: turn values into labels</h1>
+<p>Linh does not want to read 40 prices. She wants to see which listings are cheap and which are dear. <code>CASE</code> turns a value into a label.</p>
+<h2>One value for each row</h2>
+<p><strong>CASE</strong> is an expression that returns one value for each row:</p>
+<pre><code class="language-sql">CASE WHEN test THEN value
+     WHEN test THEN value
+     ELSE value
+END
+</code></pre>
+<p>It starts with <code>CASE</code> and always ends with <code>END</code>. It goes in the <code>SELECT</code> list like a column, and <code>AS</code> gives it a name.</p>
+<pre><code class="language-sql">SELECT title, price_per_night,
+       CASE WHEN price_per_night &lt; 40 THEN 'budget'
+            WHEN price_per_night &lt; 80 THEN 'standard'
+            ELSE 'premium'
+       END AS band
+FROM listings
+WHERE city_id = 1
+ORDER BY price_per_night;
+</code></pre>
+<pre><code class="language-text">┌────────────────────────┬─────────────────┬──────────┐
+│         title          │ price_per_night │   band   │
+│        varchar         │  decimal(10,2)  │ varchar  │
+├────────────────────────┼─────────────────┼──────────┤
+│ Tiny Lakehouse         │           24.00 │ budget   │
+│ Train Street Studio    │           29.50 │ budget   │
+│ Lakeside Room          │           35.00 │ budget   │
+│ Old Quarter Loft       │           42.00 │ standard │
+│ West Lake Family House │           88.00 │ premium  │
+└────────────────────────┴─────────────────┴──────────┘
+</code></pre>
+<h2>First match wins</h2>
+<p>The tests run from top to bottom. The first test that is <code>true</code> gives the value, and the rest are skipped. A price of 24 is under 40 and also under 80. It gets <code>budget</code> because that test comes first.</p>
+<p>So put the narrow test first. Here the first two tests are swapped:</p>
+<pre><code class="language-sql">SELECT title, price_per_night,
+       CASE WHEN price_per_night &lt; 80 THEN 'standard'
+            WHEN price_per_night &lt; 40 THEN 'budget'
+            ELSE 'premium'
+       END AS band
+FROM listings
+WHERE city_id = 1
+ORDER BY price_per_night;
+</code></pre>
+<pre><code class="language-text">┌────────────────────────┬─────────────────┬──────────┐
+│         title          │ price_per_night │   band   │
+│        varchar         │  decimal(10,2)  │ varchar  │
+├────────────────────────┼─────────────────┼──────────┤
+│ Tiny Lakehouse         │           24.00 │ standard │
+│ Train Street Studio    │           29.50 │ standard │
+│ Lakeside Room          │           35.00 │ standard │
+│ Old Quarter Loft       │           42.00 │ standard │
+│ West Lake Family House │           88.00 │ premium  │
+└────────────────────────┴─────────────────┴──────────┘
+</code></pre>
+<p>No row can reach <code>budget</code> now.</p>
+<h2>No ELSE means NULL</h2>
+<p><code>ELSE</code> is optional. A row that passes no test, in a CASE without <code>ELSE</code>, gets NULL.</p>
+<pre><code class="language-sql">SELECT id, status,
+       CASE WHEN status = 'cancelled' THEN 'lost' END AS outcome
+FROM bookings
+WHERE id IN (6, 7)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬───────────┬─────────┐
+│  id   │  status   │ outcome │
+│ int32 │  varchar  │ varchar │
+├───────┼───────────┼─────────┤
+│     6 │ completed │ NULL    │
+│     7 │ cancelled │ lost    │
+└───────┴───────────┴─────────┘
+</code></pre>
+<h2>NULL falls into ELSE</h2>
+<p>A guest can finish a stay and leave no rating. For that row, <code>rating &gt;= 4</code> is unknown, not <code>true</code>. The row moves on to the next test, and in the end to <code>ELSE</code>.</p>
+<pre><code class="language-sql">SELECT id, rating,
+       CASE WHEN rating &gt;= 4 THEN 'high' ELSE 'low' END AS wrong_label,
+       CASE WHEN rating IS NULL THEN 'none'
+            WHEN rating &gt;= 4 THEN 'high'
+            ELSE 'low'
+       END AS better_label
+FROM bookings
+WHERE id IN (1, 3, 4)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────┬─────────────┬──────────────┐
+│  id   │ rating │ wrong_label │ better_label │
+│ int32 │ int32  │   varchar   │   varchar    │
+├───────┼────────┼─────────────┼──────────────┤
+│     1 │   NULL │ low         │ none         │
+│     3 │      2 │ low         │ low          │
+│     4 │      4 │ high        │ high         │
+└───────┴────────┴─────────────┴──────────────┘
+</code></pre>
+<p>Booking 1 has no rating, yet <code>wrong_label</code> calls it <code>low</code>. Test <code>IS NULL</code> first when a missing value needs its own answer.</p>
+<p><img alt="A staircase of four tests: rating IS NULL, rating at least 4, rating equals 3, and ELSE. A missing rating stops at the first step. A rating of 5 fails the first test and stops at the second." src="../../images/stage2/case_when/01_staircase.png" /></p>
+<h2>The short form</h2>
+<p>When every test compares the same column with <code>=</code>, you can name the column once:</p>
+<pre><code class="language-sql">SELECT id, status,
+       CASE status WHEN 'completed' THEN 'done'
+                   WHEN 'cancelled' THEN 'lost'
+                   ELSE 'open'
+       END AS outcome
+FROM bookings
+WHERE id IN (6, 7)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬───────────┬─────────┐
+│  id   │  status   │ outcome │
+│ int32 │  varchar  │ varchar │
+├───────┼───────────┼─────────┤
+│     6 │ completed │ done    │
+│     7 │ cancelled │ lost    │
+└───────┴───────────┴─────────┘
+</code></pre>
+<p>The short form compares with <code>=</code>. Nothing equals NULL, so <code>WHEN NULL</code> never matches:</p>
+<pre><code class="language-sql">SELECT id, rating,
+       CASE rating WHEN NULL THEN 'none' ELSE 'rated' END AS label
+FROM bookings
+WHERE id IN (1, 3)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────┬─────────┐
+│  id   │ rating │  label  │
+│ int32 │ int32  │ varchar │
+├───────┼────────┼─────────┤
+│     1 │   NULL │ rated   │
+│     3 │      2 │ rated   │
+└───────┴────────┴─────────┘
+</code></pre>
+<p>To test for NULL, use the long form with <code>WHEN rating IS NULL</code>.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Forgetting <code>END</code>.</strong> The query stops with a syntax error.</li>
+<li><strong>Putting the wide test first.</strong> With <code>&lt; 80</code> above <code>&lt; 40</code>, every budget listing becomes <code>standard</code>.</li>
+<li><strong>Leaving NULL to <code>ELSE</code>.</strong> A missing rating then looks like a bad one.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

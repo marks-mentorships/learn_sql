@@ -1,0 +1,113 @@
+topic: stage2
+questions:
+  - id: stage2_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `SELECT NULL = NULL;` return?"
+    options:
+      a: "`NULL`"
+      b: "`true`"
+      c: "`false`"
+      d: "A syntax error"
+    answer: a
+    explanation: |
+      NULL means unknown. Two unknown values may or may not be equal, so the answer is unknown too, shown as `NULL`.
+    related_item: null_logic
+
+  - id: stage2_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A user has no `home_city`. Why does `WHERE home_city <> 'Hanoi'` drop that user?"
+    options:
+      a: "The comparison is false, because NULL counts as equal to any text"
+      b: "The comparison is unknown, and `WHERE` keeps only true rows"
+      c: "`<>` raises an error on that row, and DuckDB skips the row silently"
+      d: "`WHERE` removes each row that holds a NULL in any of its columns"
+    answer: b
+    explanation: |
+      A comparison with NULL is unknown. `WHERE` keeps a row only when the condition is true. Add `OR home_city IS NULL` to keep those users.
+    related_item: not_hanoi
+
+  - id: stage2_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Some users have no email. What does `SELECT name FROM users WHERE email = NULL;` return?"
+    options:
+      a: "Each user whose email is missing"
+      b: "Each of the 40 users in the table"
+      c: "No rows, and no error message"
+      d: "An error that tells you to use `IS NULL`"
+    answer: c
+    explanation: |
+      `email = NULL` is unknown for every row, so no row is kept. The query runs without an error. Use `email IS NULL`.
+    related_item: null_logic
+
+  - id: stage2_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `SELECT COALESCE(NULL, 'phone', 'none');` return?"
+    options:
+      a: "`NULL`"
+      b: "`'none'`"
+      c: "`'phonenone'`"
+      d: "`'phone'`"
+    answer: d
+    explanation: |
+      `COALESCE` returns the first value that is not NULL, reading from left to right. Here that is `'phone'`.
+    related_item: contact_list
+
+  - id: stage2_05
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A CASE has no `ELSE`, and a row passes none of its `WHEN` tests. What value does the row get?"
+    options:
+      a: "`NULL`"
+      b: "An empty string, `''`"
+      c: "The value of the last `THEN`"
+      d: "No value: the row is dropped"
+    answer: a
+    explanation: |
+      Without `ELSE`, a row that passes no test gets NULL. CASE never removes rows. Only a filter such as `WHERE` does that.
+    related_item: case_when
+
+  - id: stage2_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`CASE WHEN price < 80 THEN 'standard' WHEN price < 40 THEN 'budget' ELSE 'premium' END`. What does a price of 24 get?"
+    options:
+      a: "`'budget'`"
+      b: "`'standard'`"
+      c: "`'premium'`"
+      d: "A syntax error"
+    answer: b
+    explanation: |
+      The tests run from top to bottom and the first true one wins. 24 is under 80, so the second test is never tried. Put the narrow test first.
+    related_item: case_when
+
+  - id: stage2_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A rating is NULL. What does `CASE WHEN rating >= 4 THEN 'happy' ELSE 'unhappy' END` return?"
+    options:
+      a: "`NULL`"
+      b: "`'happy'`"
+      c: "`'unhappy'`"
+      d: "A type error"
+    answer: c
+    explanation: |
+      `NULL >= 4` is unknown, not true, so the row moves on to `ELSE`. Test `rating IS NULL` first when a missing rating needs its own label.
+    related_item: rating_labels
+
+  - id: stage2_08
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `SELECT 'Lives in ' || NULL;` return?"
+    options:
+      a: "`'Lives in '`"
+      b: "`'Lives in NULL'`"
+      c: "An empty string, `''`"
+      d: "`NULL`"
+    answer: d
+    explanation: |
+      Joining a text to NULL with `||` gives NULL. Use `COALESCE` to put a fallback text in place of the missing value.
+    related_item: null_logic

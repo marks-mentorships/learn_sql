@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NULL means unknown</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>NULL means unknown</h1>
+<p>Some users never told us their home city. The database still needs something in that cell. This page shows what it holds and how it behaves in a query.</p>
+<h2>NULL marks a missing value</h2>
+<p><strong>NULL</strong> is the mark for a missing or unknown value. It is not zero. It is not an empty string (<code>''</code>). Both of those are real values that somebody can know.</p>
+<h2>Three answers, not two</h2>
+<p>A comparison can give <code>true</code> or <code>false</code>. A comparison with NULL gives a third answer: <strong>unknown</strong>, which DuckDB shows as <code>NULL</code>. Even <code>NULL = NULL</code> is unknown. Two unknown cities may or may not be the same city.</p>
+<pre><code class="language-sql">SELECT name, home_city, home_city &lt;&gt; 'Hanoi' AS not_hanoi
+FROM users
+WHERE id IN (2, 5, 6)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬──────────────────┬───────────┐
+│     name     │    home_city     │ not_hanoi │
+│   varchar    │     varchar      │  boolean  │
+├──────────────┼──────────────────┼───────────┤
+│ Ben Carter   │ NULL             │ NULL      │
+│ Emma Wilson  │ Hanoi            │ false     │
+│ Farid Hassan │ Ho Chi Minh City │ true      │
+└──────────────┴──────────────────┴───────────┘
+</code></pre>
+<p><code>&lt;&gt;</code> means &ldquo;is not equal to&rdquo;. Emma lives in Hanoi, so the answer is <code>false</code>. Farid lives somewhere else, so it is <code>true</code>. Ben has no city, so the database cannot tell.</p>
+<p><code>WHERE</code> keeps a row only when the condition is <code>true</code>. Rows with <code>false</code> are dropped, and rows with unknown are dropped too.</p>
+<h2>The silent loss</h2>
+<p>There are 40 users. 8 of them live in Hanoi. You might expect <code>WHERE home_city &lt;&gt; 'Hanoi'</code> to return the other 32. It returns 24. The 8 users with no home city are gone, and there is no error or warning.</p>
+<p><img alt="40 users go through the filter home_city is not Hanoi and land in three groups: true 24 users, kept; false 8 users, dropped; unknown 8 users, also dropped." src="../../images/stage2/null_logic/01_three_buckets.png" /></p>
+<h2>Test for NULL with IS NULL</h2>
+<p>Use <code>IS NULL</code> to find missing values, and <code>IS NOT NULL</code> to find filled ones.</p>
+<pre><code class="language-sql">SELECT name, home_city
+FROM users
+WHERE home_city IS NULL
+ORDER BY id
+LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬───────────┐
+│     name     │ home_city │
+│   varchar    │  varchar  │
+├──────────────┼───────────┤
+│ Ben Carter   │ NULL      │
+│ Grace Lee    │ NULL      │
+│ Lena Fischer │ NULL      │
+└──────────────┴───────────┘
+</code></pre>
+<p><code>= NULL</code> does not work. <code>home_city = NULL</code> is unknown for every row, so it keeps no row.</p>
+<p><code>IS DISTINCT FROM</code> is a &ldquo;not equal&rdquo; that treats NULL as a value. It always answers <code>true</code> or <code>false</code>.</p>
+<pre><code class="language-sql">SELECT name, home_city,
+       home_city &lt;&gt; 'Hanoi' AS not_equal,
+       home_city IS DISTINCT FROM 'Hanoi' AS is_distinct
+FROM users
+WHERE id IN (2, 5, 6)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬──────────────────┬───────────┬─────────────┐
+│     name     │    home_city     │ not_equal │ is_distinct │
+│   varchar    │     varchar      │  boolean  │   boolean   │
+├──────────────┼──────────────────┼───────────┼─────────────┤
+│ Ben Carter   │ NULL             │ NULL      │ true        │
+│ Emma Wilson  │ Hanoi            │ false     │ false       │
+│ Farid Hassan │ Ho Chi Minh City │ true      │ true        │
+└──────────────┴──────────────────┴───────────┴─────────────┘
+</code></pre>
+<p>DuckDB, Postgres and Snowflake all have <code>IS DISTINCT FROM</code>. Some other databases do not.</p>
+<h2>Fill the gap with COALESCE</h2>
+<p><code>COALESCE(a, b, c)</code> returns the first of its values that is not NULL. You can give it any number of values. A fixed text at the end is a fallback that is never NULL.</p>
+<p>The <code>||</code> operator joins two texts. If one side is NULL, the whole result is NULL.</p>
+<pre><code class="language-sql">SELECT name,
+       COALESCE(home_city, 'unknown') AS city,
+       'Lives in ' || home_city AS sentence
+FROM users
+WHERE id IN (2, 5, 6)
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬──────────────────┬───────────────────────────┐
+│     name     │       city       │         sentence          │
+│   varchar    │     varchar      │          varchar          │
+├──────────────┼──────────────────┼───────────────────────────┤
+│ Ben Carter   │ unknown          │ NULL                      │
+│ Emma Wilson  │ Hanoi            │ Lives in Hanoi            │
+│ Farid Hassan │ Ho Chi Minh City │ Lives in Ho Chi Minh City │
+└──────────────┴──────────────────┴───────────────────────────┘
+</code></pre>
+<p>COALESCE changes only what the query returns. The table still holds NULL.</p>
+<h2>Where NULL sorts</h2>
+<p>DuckDB puts NULLs last, whether you sort up or down.</p>
+<pre><code class="language-sql">SELECT name, home_city
+FROM users
+WHERE id IN (2, 5, 6)
+ORDER BY home_city DESC;
+</code></pre>
+<pre><code class="language-text">┌──────────────┬──────────────────┐
+│     name     │    home_city     │
+│   varchar    │     varchar      │
+├──────────────┼──────────────────┤
+│ Farid Hassan │ Ho Chi Minh City │
+│ Emma Wilson  │ Hanoi            │
+│ Ben Carter   │ NULL             │
+└──────────────┴──────────────────┘
+</code></pre>
+<p>Postgres and Snowflake put NULLs first when you sort with <code>DESC</code>. When the position of NULLs matters, write it out: <code>ORDER BY home_city DESC NULLS LAST</code>.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Writing <code>= NULL</code>.</strong> <code>WHERE email = NULL</code> runs without an error and returns nothing. Write <code>WHERE email IS NULL</code>.</li>
+<li><strong>Forgetting the NULL rows after <code>&lt;&gt;</code>.</strong> Ask yourself whether rows with a missing value belong in the answer.</li>
+<li><strong>Filling a missing number with 0 before an average.</strong> A 0 counts as a real value and pulls the average down.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
