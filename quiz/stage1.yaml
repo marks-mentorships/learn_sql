@@ -1,0 +1,111 @@
+topic: stage1
+questions:
+  - id: stage1_01
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`WHERE city_id = 1 OR city_id = 2 AND price_per_night < 50` keeps which of these listings?"
+    options:
+      a: "City 1 at 88.00 per night"
+      b: "City 2 at 75.00 per night"
+      c: "City 3 at 30.00 per night"
+      d: "City 4 at 20.00 per night"
+    answer: a
+    explanation: |
+      `AND` is read before `OR`, so this means city 1 at any price, or city 2 under 50. Put the `OR` in parentheses to test the price for both cities.
+    related_item: filter_listings
+
+  - id: stage1_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Listings cost 35, 38, 38, 42 and 48. Which prices does `WHERE price_per_night BETWEEN 38 AND 42` keep?"
+    options:
+      a: "No prices, since both ends are left out"
+      b: "38, 38 and 42"
+      c: "38 and 38, but not the upper end"
+      d: "35, 38, 38, 42 and 48, all of them"
+    answer: b
+    explanation: |
+      `BETWEEN` includes both ends. It means `>= 38 AND <= 42`.
+    related_item: where_filters
+
+  - id: stage1_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "The cities include Hanoi, Hoi An, Hue and Hai Phong. What does `WHERE name LIKE 'H_e'` return?"
+    options:
+      a: "Every city that starts with H"
+      b: "Hanoi and Hai Phong"
+      c: "Hue"
+      d: "No rows at all"
+    answer: c
+    explanation: |
+      `_` stands for exactly one character, so the pattern is H, one character, e. `%` would stand for any number of characters.
+    related_item: search_titles
+
+  - id: stage1_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Two listings cost 75.00. Why add `id` in `ORDER BY price_per_night DESC, id LIMIT 5`?"
+    options:
+      a: "`LIMIT` does not work with a single sort column"
+      b: "`id` makes `DESC` apply to the price as well"
+      c: "It removes one of the two listings as a repeat"
+      d: "It fixes which of the two comes first"
+    answer: d
+    explanation: |
+      Without a tie-breaker, equal rows can come in any order. If the limit falls between them, the result can change from run to run.
+    related_item: top_listings
+
+  - id: stage1_05
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A query without `ORDER BY` always returns rows in the order they were loaded."
+    options:
+      a: "True"
+      b: "False"
+    answer: b
+    explanation: |
+      A table has no order you can rely on. If the order matters, ask for it with `ORDER BY`.
+    related_item: select_from
+
+  - id: stage1_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: 'What does `SELECT id FROM cities WHERE name = "Hanoi";` do in DuckDB?'
+    options:
+      a: "It fails: there is no column named Hanoi"
+      b: "It returns the id of Hanoi, as single quotes would"
+      c: "It returns every id, because the test is skipped"
+      d: "It returns no rows, because the case differs"
+    answer: a
+    explanation: |
+      Double quotes mean a column or table name. Text goes in single quotes: `'Hanoi'`.
+    related_item: where_filters
+
+  - id: stage1_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `SELECT DISTINCT method, status FROM payments` remove?"
+    options:
+      a: "Every row whose method appears more than once"
+      b: "Repeats of the same method and status pair"
+      c: "Rows from the payments table itself, for good"
+      d: "Repeats of a method, whatever their status is"
+    answer: b
+    explanation: |
+      `DISTINCT` compares the whole selected row. It changes only the result, never the table.
+    related_item: select_from
+
+  - id: stage1_08
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `SELECT 7 / 2` give in DuckDB, and in Postgres?"
+    options:
+      a: "3 in DuckDB and 3 in Postgres"
+      b: "3.5 in DuckDB and 3.5 in Postgres"
+      c: "3.5 in DuckDB and 3 in Postgres"
+      d: "3 in DuckDB and 3.5 in Postgres"
+    answer: c
+    explanation: |
+      DuckDB `/` always gives a decimal number. Postgres divides two whole numbers into a whole number. DuckDB uses `//` for that.
+    related_item: pick_columns

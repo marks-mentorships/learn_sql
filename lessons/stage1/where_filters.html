@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>WHERE: keep the rows you need</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>WHERE: keep the rows you need</h1>
+<p>A guest does not want all 24 listings. She wants the cheap ones in one city. <code>WHERE</code> tests each row and keeps the rows where the test is true. It comes after <code>FROM</code> and before <code>ORDER BY</code>.</p>
+<h2>Compare</h2>
+<p>The comparisons are <code>=</code>, <code>&lt;&gt;</code> (not equal), <code>&lt;</code>, <code>&lt;=</code>, <code>&gt;</code> and <code>&gt;=</code>. Text goes in single quotes.</p>
+<pre><code class="language-sql">SELECT name, region
+FROM cities
+WHERE region &lt;&gt; 'North'
+ORDER BY name;
+</code></pre>
+<pre><code class="language-text">┌──────────────────┬─────────┐
+│       name       │ region  │
+│     varchar      │ varchar │
+├──────────────────┼─────────┤
+│ Da Lat           │ Central │
+│ Da Nang          │ Central │
+│ Ho Chi Minh City │ South   │
+│ Hoi An           │ Central │
+│ Hue              │ Central │
+└──────────────────┴─────────┘
+</code></pre>
+<h2>AND before OR</h2>
+<p><code>AND</code> keeps a row when both tests are true. <code>OR</code> keeps a row when at least one is true.</p>
+<p>SQL reads <code>AND</code> before <code>OR</code>. So <code>a OR b AND c</code> means <code>a OR (b AND c)</code>. City 1 is Hanoi and city 2 is Ho Chi Minh City:</p>
+<pre><code class="language-sql">SELECT id, title, city_id, price_per_night
+FROM listings
+WHERE city_id = 1 OR city_id = 2 AND price_per_night &lt; 50
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────────────────┬─────────┬─────────────────┐
+│  id   │         title          │ city_id │ price_per_night │
+│ int32 │        varchar         │  int32  │  decimal(10,2)  │
+├───────┼────────────────────────┼─────────┼─────────────────┤
+│     1 │ Old Quarter Loft       │       1 │           42.00 │
+│     2 │ Lakeside Room          │       1 │           35.00 │
+│     3 │ West Lake Family House │       1 │           88.00 │
+│     4 │ Train Street Studio    │       1 │           29.50 │
+│     5 │ District 1 Studio      │       2 │           48.00 │
+│     8 │ Backpacker Room        │       2 │           18.00 │
+│    22 │ Tiny Lakehouse         │       1 │           24.00 │
+└───────┴────────────────────────┴─────────┴─────────────────┘
+</code></pre>
+<p>West Lake Family House costs 88.00 and is still there. The price test belongs to city 2 only.</p>
+<p><img alt="Without parentheses, Hanoi listings skip the price test and the listing at 88.00 is kept. With parentheses, both cities go through the price test." src="../../images/stage1/where_filters/01_and_before_or.png" /></p>
+<p>Put parentheses around the <code>OR</code>:</p>
+<pre><code class="language-sql">SELECT id, title, city_id, price_per_night
+FROM listings
+WHERE (city_id = 1 OR city_id = 2) AND price_per_night &lt; 50
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────────────────┬─────────┬─────────────────┐
+│  id   │        title        │ city_id │ price_per_night │
+│ int32 │       varchar       │  int32  │  decimal(10,2)  │
+├───────┼─────────────────────┼─────────┼─────────────────┤
+│     1 │ Old Quarter Loft    │       1 │           42.00 │
+│     2 │ Lakeside Room       │       1 │           35.00 │
+│     4 │ Train Street Studio │       1 │           29.50 │
+│     5 │ District 1 Studio   │       2 │           48.00 │
+│     8 │ Backpacker Room     │       2 │           18.00 │
+│    22 │ Tiny Lakehouse      │       1 │           24.00 │
+└───────┴─────────────────────┴─────────┴─────────────────┘
+</code></pre>
+<p><code>IN</code> is a shorter way to write two or more <code>OR</code> tests on one column. <code>city_id IN (1, 2)</code> means <code>(city_id = 1 OR city_id = 2)</code>.</p>
+<p>A column of type BOOLEAN, such as <code>is_active</code>, is already true or false. You can write <code>WHERE is_active</code> on its own.</p>
+<h2>BETWEEN</h2>
+<p><code>x BETWEEN 50 AND 60</code> means <code>x &gt;= 50 AND x &lt;= 60</code>. Both ends are included.</p>
+<h2>LIKE</h2>
+<p><code>LIKE</code> matches text against a pattern. In the pattern, <code>%</code> stands for any run of characters, also none. <code>_</code> stands for exactly one character.</p>
+<pre><code class="language-sql">SELECT name
+FROM cities
+WHERE name LIKE 'H_e';
+</code></pre>
+<pre><code class="language-text">┌─────────┐
+│  name   │
+│ varchar │
+├─────────┤
+│ Hue     │
+└─────────┘
+</code></pre>
+<p><code>'Ha%'</code> means &ldquo;starts with Ha&rdquo;. <code>'%Room'</code> means &ldquo;ends with Room&rdquo;. <code>'%Room%'</code> means &ldquo;contains Room&rdquo;.</p>
+<p><code>=</code> and <code>LIKE</code> care about upper and lower case. <code>name = 'hanoi'</code> does not find <code>Hanoi</code>. To ignore case, compare the lower-case text with a lower-case pattern. This works everywhere:</p>
+<pre><code class="language-sql">SELECT id, title
+FROM listings
+WHERE lower(title) LIKE '%room%'
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────────────┐
+│  id   │       title        │
+│ int32 │      varchar       │
+├───────┼────────────────────┤
+│     2 │ Lakeside Room      │
+│     8 │ Backpacker Room    │
+│    15 │ Tailor Street Room │
+│    18 │ Flower Garden Room │
+└───────┴────────────────────┘
+</code></pre>
+<p>DuckDB, Postgres and Snowflake also have <code>ILIKE</code>, which ignores case: <code>title ILIKE '%room%'</code>.</p>
+<h2>Aliases in WHERE</h2>
+<p>Standard SQL does not let <code>WHERE</code> use an alias from <code>SELECT</code>. DuckDB allows it. Many databases, such as Postgres, do not. Repeat the expression:</p>
+<pre><code class="language-sql">SELECT title, price_per_night * 7 AS week_price
+FROM listings
+WHERE price_per_night * 7 &gt; 600;
+</code></pre>
+<h2>Worked example</h2>
+<p>Listings in city 3 (Da Nang) from 50 to 60 per night:</p>
+<pre><code class="language-sql">SELECT id, title, price_per_night
+FROM listings
+WHERE city_id = 3 AND price_per_night BETWEEN 50 AND 60
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────────────┬─────────────────┐
+│  id   │       title        │ price_per_night │
+│ int32 │      varchar       │  decimal(10,2)  │
+├───────┼────────────────────┼─────────────────┤
+│     9 │ Beach Bungalow     │           60.00 │
+│    10 │ Dragon Bridge Flat │           52.00 │
+└───────┴────────────────────┴─────────────────┘
+</code></pre>
+<ul>
+<li><code>city_id = 3</code> keeps the Da Nang listings.</li>
+<li><code>AND</code> adds a second test. Both must be true.</li>
+<li><code>BETWEEN 50 AND 60</code> keeps a price of exactly 50 or 60 too.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong><code>city_id = 1 OR 2</code>.</strong> It is not what it says in English. SQL reads <code>2</code> as a test of its own, and that test is true, so you get all 24 listings. Write <code>city_id IN (1, 2)</code>.</li>
+<li><strong><code>LIKE</code> without <code>%</code>.</strong> <code>title LIKE 'lake'</code> matches only a title that is exactly <code>lake</code>.</li>
+<li><strong>Double quotes around text.</strong> DuckDB looks for a column with that name:</li>
+</ul>
+<pre><code class="language-text">Binder Error: Referenced column &quot;Hanoi&quot; not found in FROM clause!
+Candidate bindings: &quot;name&quot;
+
+LINE 1: SELECT id FROM cities WHERE name = &quot;Hanoi&quot;;
+                                           ^^^^^^^
+</code></pre>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

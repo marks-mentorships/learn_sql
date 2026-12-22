@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>SELECT, ORDER BY and LIMIT</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>SELECT, ORDER BY and LIMIT</h1>
+<p>Linh asks: &ldquo;What do our places cost per week, and which are the dearest?&rdquo; You answer with one <strong>query</strong>: a statement that returns rows. In this lesson you choose columns, compute new ones, sort the rows and keep the first few.</p>
+<p>Run the examples in your second tab: <code>duckdb -readonly homestay.duckdb</code>.</p>
+<p><img alt="Four steps on the listings table: all columns, only title and price, rows sorted by price with id deciding between two listings at 75.00, and the first five rows kept." src="../../images/stage1/select_from/01_four_steps.png" /></p>
+<h2>Pick columns</h2>
+<p><code>SELECT</code> names the columns you want. <code>FROM</code> names the table. Commas separate the columns. A <code>;</code> ends the query.</p>
+<pre><code class="language-sql">SELECT title, price_per_night
+FROM listings
+LIMIT 4;
+</code></pre>
+<pre><code class="language-text">┌────────────────────────┬─────────────────┐
+│         title          │ price_per_night │
+│        varchar         │  decimal(10,2)  │
+├────────────────────────┼─────────────────┤
+│ Old Quarter Loft       │           42.00 │
+│ Lakeside Room          │           35.00 │
+│ West Lake Family House │           88.00 │
+│ Train Street Studio    │           29.50 │
+└────────────────────────┴─────────────────┘
+</code></pre>
+<p><code>LIMIT 4</code> keeps the example short. It is explained below. Without it you get all 24 rows.</p>
+<p><code>SELECT *</code> returns every column:</p>
+<pre><code class="language-sql">SELECT *
+FROM listings
+LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌───────┬─────────┬─────────┬────────────────────────┬─────────────────┬────────────┬───────────┐
+│  id   │ host_id │ city_id │         title          │ price_per_night │ max_guests │ is_active │
+│ int32 │  int32  │  int32  │        varchar         │  decimal(10,2)  │   int32    │  boolean  │
+├───────┼─────────┼─────────┼────────────────────────┼─────────────────┼────────────┼───────────┤
+│     1 │      31 │       1 │ Old Quarter Loft       │           42.00 │          2 │ true      │
+│     2 │      32 │       1 │ Lakeside Room          │           35.00 │          2 │ true      │
+│     3 │      31 │       1 │ West Lake Family House │           88.00 │          6 │ true      │
+└───────┴─────────┴─────────┴────────────────────────┴─────────────────┴────────────┴───────────┘
+</code></pre>
+<p><code>*</code> is good for a first look at a table. It is poor in a query you save: when the table gets a new column, your result changes too.</p>
+<h2>Compute a column</h2>
+<p>You can calculate with a column. <code>AS</code> gives the result a name. That name is called an <strong>alias</strong>.</p>
+<pre><code class="language-sql">SELECT title, price_per_night * 7 AS week_price
+FROM listings
+LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌────────────────────────┬───────────────┐
+│         title          │  week_price   │
+│        varchar         │ decimal(18,2) │
+├────────────────────────┼───────────────┤
+│ Old Quarter Loft       │        294.00 │
+│ Lakeside Room          │        245.00 │
+│ West Lake Family House │        616.00 │
+└────────────────────────┴───────────────┘
+</code></pre>
+<p><code>*</code> multiplies here. The table does not change. The new column exists only in the result.</p>
+<p>To divide, use <code>/</code>. In DuckDB <code>/</code> always gives a decimal number, and <code>//</code> divides whole numbers:</p>
+<pre><code class="language-sql">SELECT 7 / 2 AS slash, 7 // 2 AS double_slash;
+</code></pre>
+<pre><code class="language-text">┌────────┬──────────────┐
+│ slash  │ double_slash │
+│ double │    int32     │
+├────────┼──────────────┤
+│    3.5 │            3 │
+└────────┴──────────────┘
+</code></pre>
+<p>Other databases differ. In Postgres <code>7 / 2</code> is <code>3</code>, because both numbers are whole.</p>
+<h2>Remove repeats</h2>
+<p><code>SELECT DISTINCT</code> returns each different row once. There are 240 bookings, but only three statuses:</p>
+<pre><code class="language-sql">SELECT DISTINCT status
+FROM bookings;
+</code></pre>
+<pre><code class="language-text">┌───────────┐
+│  status   │
+│  varchar  │
+├───────────┤
+│ confirmed │
+│ completed │
+│ cancelled │
+└───────────┘
+</code></pre>
+<p>Your three rows may come in another order. The next section says why.</p>
+<h2>Sort</h2>
+<p>A table has no order you can rely on. If the order matters, ask for it with <code>ORDER BY</code>. It sorts low to high (<code>ASC</code>). Add <code>DESC</code> after a column to sort that column high to low.</p>
+<p>You may sort by a column that you did not select.</p>
+<h2>Break ties</h2>
+<p>Riverside Apartment and Rooftop Flat both cost 75.00. <code>ORDER BY price_per_night DESC</code> does not say which of the two comes first.</p>
+<p>Add a second sort column. It is used only when the first one is equal. An extra column that settles the order is a <strong>tie-breaker</strong>. <code>id</code> is a good one, because every listing has a different <code>id</code>.</p>
+<pre><code class="language-sql">ORDER BY price_per_night DESC, id
+</code></pre>
+<p><code>DESC</code> applies to <code>price_per_night</code> only. <code>id</code> still sorts low to high.</p>
+<h2>LIMIT</h2>
+<p><code>LIMIT n</code> keeps the first <code>n</code> rows, after sorting. It comes last in the query.</p>
+<h2>Worked example</h2>
+<p>The three dearest listings, with the weekly price:</p>
+<pre><code class="language-sql">SELECT title, price_per_night, price_per_night * 7 AS week_price
+FROM listings
+ORDER BY price_per_night DESC, id
+LIMIT 3;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────────────┬───────────────┐
+│        title        │ price_per_night │  week_price   │
+│       varchar       │  decimal(10,2)  │ decimal(18,2) │
+├─────────────────────┼─────────────────┼───────────────┤
+│ Han River Penthouse │          210.00 │       1470.00 │
+│ My Khe Villa        │          145.00 │       1015.00 │
+│ Garden Villa Hue    │           95.00 │        665.00 │
+└─────────────────────┴─────────────────┴───────────────┘
+</code></pre>
+<ul>
+<li><code>SELECT</code> picks two columns and computes <code>week_price</code>.</li>
+<li><code>ORDER BY</code> puts the highest price on top. <code>id</code> settles equal prices.</li>
+<li><code>LIMIT 3</code> keeps the first three rows of that order.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Double quotes around text.</strong> Text needs single quotes: <code>'Hanoi'</code>. Double quotes mean a column or table name.</li>
+<li><strong><code>LIMIT</code> without <code>ORDER BY</code>.</strong> You get some rows, not the top rows.</li>
+<li><strong>A missing comma.</strong> <code>SELECT title price_per_night</code> does not fail. It returns the titles in a column named <code>price_per_night</code>.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
