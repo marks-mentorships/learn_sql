@@ -109,7 +109,16 @@ WHERE b.status = 'completed';
 </tbody>
 </table>
 <p>You will also see <code>Projection</code> boxes. They pick or compute columns.</p>
-<p>For example, <code>ORDER BY n DESC LIMIT 2</code> shows up as this step:</p>
+<p>Other databases draw their plans in a different layout and use other step names.</p>
+<p>For example, this query has <code>ORDER BY</code> with <code>LIMIT</code>:</p>
+<pre><code class="language-sql">EXPLAIN ANALYZE
+SELECT status, COUNT(*) AS n
+FROM bookings
+GROUP BY status
+ORDER BY n DESC
+LIMIT 2;
+</code></pre>
+<p>The top step of its plan is this (the steps below it are left out):</p>
 <pre><code class="language-text">╭─ Top N ─────────────────────────────────╮
 │ Top: 2                                  │
 │ Order By: n DESC                        │
@@ -118,7 +127,7 @@ WHERE b.status = 'completed';
 </code></pre>
 <h2>Inside a scan</h2>
 <ul>
-<li><strong>Projections</strong> are the columns the scan reads.</li>
+<li><strong>Projections</strong> are the columns the scan passes up to the next step. A column used only in a filter is read too, but it may not be listed here.</li>
 <li><strong>Filters</strong> are the conditions tested while the table is read.</li>
 </ul>
 <p>Fewer columns and earlier filters mean less work. In a warehouse that charges by the amount of data read, they also mean a smaller bill. That is one reason to name your columns and not write <code>SELECT *</code>.</p>
@@ -152,10 +161,11 @@ WHERE strftime(created_at, '%Y-%m') = '2020-03';
 EXPLAIN SELECT id FROM bookings
 WHERE created_at &gt;= '2020-03-01' AND created_at &lt; '2020-04-01';
 </code></pre>
-<p>The <code>Filters</code> lines of the two plans:</p>
-<pre><code class="language-text">│ strftime(created_at, '%Y-%m') = '2020-03' │
+<p>The <code>Filters</code> of the two plans, without the box borders. The second is wrapped to fit the page:</p>
+<pre><code class="language-text">strftime(created_at, '%Y-%m') = '2020-03'
 
-│ (created_at &gt;= '2020-03-01 00:00:00'::TIMESTAMP) AND (created_at &lt; '2020-04-01 00:00:00'::TIMESTAMP) │
+(created_at &gt;= '2020-03-01 00:00:00'::TIMESTAMP)
+AND (created_at &lt; '2020-04-01 00:00:00'::TIMESTAMP)
 </code></pre>
 <p>The first must turn every <code>created_at</code> into text before it can test it. The second compares the stored value directly, so it can use the smallest and largest values.</p>
 <p><code>bookings</code> has only one block, so there is nothing to skip here. On a table with many blocks, the difference is large.</p>
@@ -167,7 +177,7 @@ WHERE created_at &gt;= '2020-03-01' AND created_at &lt; '2020-04-01';
 <ul>
 <li>Judging a query by its time on a tiny table.</li>
 <li>Reading the estimates (<code>~80 rows</code>) as facts. Use <code>EXPLAIN ANALYZE</code> for real counts.</li>
-<li>Leaving <code>EXPLAIN</code> in front of your answer in an exercise file. The check then sees a plan, not your rows. Remove it before you press <code>v</code>.</li>
+<li>Leaving <code>EXPLAIN</code> in front of your answer in an exercise file. The check then sees a plan, not your rows. Remove it before you press <code>v</code>. The <code>EXPLAIN ANALYZE</code> that <code>read_plan.sql</code> ships with can stay, because your answer is the last statement.</li>
 </ul>
 <p>Press <code>n</code> to move on.</p>
 </body>

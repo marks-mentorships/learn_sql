@@ -39,7 +39,7 @@ Look these up when you need them:
 
 ## Your next course
 
-Take Learn Python next, then Learn Docker, then the tool courses. Two tool courses use the SQL from here right away:
+Take Learn Python next, then Learn Docker, then the tool courses. Two of the tool courses use the SQL from here:
 
 - [Learn Snowflake](https://github.com/marks-mentorships/learn_snowflake)
 - [Learn AI agents](https://github.com/marks-mentorships/learn_ai_agents)

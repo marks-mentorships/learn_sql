@@ -96,7 +96,20 @@ Your times, and the lines that draw the tree, can look a little different.
 
 You will also see `Projection` boxes. They pick or compute columns.
 
-For example, `ORDER BY n DESC LIMIT 2` shows up as this step:
+Other databases draw their plans in a different layout and use other step names.
+
+For example, this query has `ORDER BY` with `LIMIT`:
+
+```sql
+EXPLAIN ANALYZE
+SELECT status, COUNT(*) AS n
+FROM bookings
+GROUP BY status
+ORDER BY n DESC
+LIMIT 2;
+```
+
+The top step of its plan is this (the steps below it are left out):
 
 ```text
 ╭─ Top N ─────────────────────────────────╮
@@ -108,7 +121,7 @@ For example, `ORDER BY n DESC LIMIT 2` shows up as this step:
 
 ## Inside a scan
 
-- **Projections** are the columns the scan reads.
+- **Projections** are the columns the scan passes up to the next step. A column used only in a filter is read too, but it may not be listed here.
 - **Filters** are the conditions tested while the table is read.
 
 Fewer columns and earlier filters mean less work. In a warehouse that charges by the amount of data read, they also mean a smaller bill. That is one reason to name your columns and not write `SELECT *`.
@@ -155,12 +168,13 @@ EXPLAIN SELECT id FROM bookings
 WHERE created_at >= '2020-03-01' AND created_at < '2020-04-01';
 ```
 
-The `Filters` lines of the two plans:
+The `Filters` of the two plans, without the box borders. The second is wrapped to fit the page:
 
 ```text
-│ strftime(created_at, '%Y-%m') = '2020-03' │
+strftime(created_at, '%Y-%m') = '2020-03'
 
-│ (created_at >= '2020-03-01 00:00:00'::TIMESTAMP) AND (created_at < '2020-04-01 00:00:00'::TIMESTAMP) │
+(created_at >= '2020-03-01 00:00:00'::TIMESTAMP)
+AND (created_at < '2020-04-01 00:00:00'::TIMESTAMP)
 ```
 
 The first must turn every `created_at` into text before it can test it. The second compares the stored value directly, so it can use the smallest and largest values.
@@ -179,6 +193,6 @@ Our biggest table has 321 rows. Any query on it finishes almost at once. Times a
 
 - Judging a query by its time on a tiny table.
 - Reading the estimates (`~80 rows`) as facts. Use `EXPLAIN ANALYZE` for real counts.
-- Leaving `EXPLAIN` in front of your answer in an exercise file. The check then sees a plan, not your rows. Remove it before you press `v`.
+- Leaving `EXPLAIN` in front of your answer in an exercise file. The check then sees a plan, not your rows. Remove it before you press `v`. The `EXPLAIN ANALYZE` that `read_plan.sql` ships with can stay, because your answer is the last statement.
 
 Press `n` to move on.
