@@ -170,7 +170,7 @@ ORDER BY id;
 
 ## Common mistakes
 
-- **`city_id = 1 OR 2`.** It is not what it says in English. SQL reads `2` as a test of its own, and that test is true, so you get all 24 listings. Write `city_id IN (1, 2)`.
+- **`city_id = 1 OR 2`.** It is not what it says in English. DuckDB reads `2` as a test of its own, and that test is true, so you get all 24 listings. Postgres stops with an error instead. Write `city_id IN (1, 2)`.
 - **`LIKE` without `%`.** `title LIKE 'lake'` matches only a title that is exactly `lake`.
 - **Double quotes around text.** DuckDB looks for a column with that name:
 

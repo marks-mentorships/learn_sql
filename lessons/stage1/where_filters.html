@@ -135,7 +135,7 @@ ORDER BY id;
 </ul>
 <h2>Common mistakes</h2>
 <ul>
-<li><strong><code>city_id = 1 OR 2</code>.</strong> It is not what it says in English. SQL reads <code>2</code> as a test of its own, and that test is true, so you get all 24 listings. Write <code>city_id IN (1, 2)</code>.</li>
+<li><strong><code>city_id = 1 OR 2</code>.</strong> It is not what it says in English. DuckDB reads <code>2</code> as a test of its own, and that test is true, so you get all 24 listings. Postgres stops with an error instead. Write <code>city_id IN (1, 2)</code>.</li>
 <li><strong><code>LIKE</code> without <code>%</code>.</strong> <code>title LIKE 'lake'</code> matches only a title that is exactly <code>lake</code>.</li>
 <li><strong>Double quotes around text.</strong> DuckDB looks for a column with that name:</li>
 </ul>
