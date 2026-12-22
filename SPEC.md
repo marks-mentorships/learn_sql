@@ -693,7 +693,7 @@ ORDER BY id;
 **Common mistakes**
 
 - `city_id = 1 OR 2` is not what it says in English. Write `city_id IN (1, 2)`.
-- `LIKE 'lake'` without `%` matches only the exact word.
+- `LIKE 'lake'` without `%` matches only a title that is exactly `lake`.
 
 ### 9. `filter_listings`: Combine AND and OR
 
@@ -1125,7 +1125,7 @@ First rows (id, rating, label): (1, NULL, no rating); (2, NULL, no rating); (3, 
 4. **No rows.** `SUM` of nothing is NULL, `COUNT` of nothing is 0.
 5. **ROUND(x, 2)** keeps two decimals. Round at the end, not in the middle.
 
-**Diagram:** A column of six ratings `5, NULL, 4, 4, NULL, 2` with three brackets: COUNT(*) = 6, COUNT(rating) = 4, AVG = 15 / 4 = 3.75. Highlight the two NULLs.
+**Diagram:** The ratings of bookings 99 to 104, `4, 5, 1, 5, NULL, NULL`, with three brackets: COUNT(*) = 6, COUNT(rating) = 4, AVG = 15 / 4 = 3.75. Highlight the two NULLs.
 
 **Worked example**
 
@@ -1252,7 +1252,7 @@ ORDER BY city_id;
 
 **Common mistakes**
 
-- Using `HAVING` for a plain row filter. It may work, but `WHERE` says what you mean and does less work.
+- Using `HAVING` for a plain row filter. It may work, but `WHERE` says what you mean.
 - Filtering to cancelled bookings first, then asking for a cancel rate: every rate becomes 100.
 
 ### 19. `bookings_by_status`: Bookings per status
@@ -1488,7 +1488,7 @@ ORDER BY l.id;
 
 **Common mistakes**
 
-- `ON c.id = l.id` runs and returns wrong cities. Join the foreign key to the `id` it points at.
+- `ON c.id = l.id` runs and returns only 8 of the 24 rows, with wrong cities. Join the foreign key to the `id` it points at.
 - Selecting `name` when two tables have it: DuckDB stops with an ambiguous column error.
 
 ### 23. `listing_city`: Add the city name
@@ -1975,7 +1975,7 @@ FROM per_city;
 
 **Common mistakes**
 
-- A comma after the last CTE.
+- A comma after the last CTE. DuckDB accepts it, but many databases report an error.
 - Writing `WITH` a second time for the second CTE.
 
 ### 32. `guest_average`: Bookings per guest, on average
@@ -2976,7 +2976,7 @@ First rows (user_id, booking_id, created_at): (12, 131, 2020-03-02 17:37:00); (2
 **Outline**
 
 1. **Running total.** `SUM(revenue) OVER (ORDER BY day)` adds everything up to the current row. The `ORDER BY` inside `OVER` makes it run.
-2. **Equal rows count together.** Rows with the same `ORDER BY` value get the same total. Reduce to one row per day first, or add `ROWS UNBOUNDED PRECEDING`.
+2. **Equal rows count together.** Rows with the same `ORDER BY` value get the same total. Reduce to one row per day first, or add `ROWS UNBOUNDED PRECEDING` and a tie-breaker in `ORDER BY`.
 3. **LAG(x)** reads the value from the row before. `LEAD(x)` reads the row after. The first row has no row before it, so it gets NULL.
 4. **Growth.** `100.0 * (bookings - previous) / previous`.
 5. **Two steps.** Group to one row per month in a CTE, then apply the window to that result.
@@ -3188,9 +3188,9 @@ First rows (month, bookings, previous, change_pct): (2019-12-01, 38, NULL, NULL)
 **Outline**
 
 1. **A plan** is the list of steps the database chose. `EXPLAIN SELECT ...` shows it with estimates. `EXPLAIN ANALYZE SELECT ...` runs the query and shows the real row counts.
-2. **Read from the bottom up.** Data starts at the scans and flows to the top box.
+2. **Read from the bottom up.** Data starts at the scans and flows to the top step. `EXPLAIN ANALYZE` draws a `Summary` box above it, which is not a step.
 3. **The steps to know.** Scan (reads a table: `Seq Scan` in EXPLAIN, `Table Scan` in EXPLAIN ANALYZE), Hash Join, Hash Group By, Top N, Cross Product.
-4. **Inside a scan.** `Projections` are the columns it reads. `Filters` are the conditions tested while reading. Fewer columns and earlier filters mean less work. In a warehouse that charges by data read, they also mean a smaller bill.
+4. **Inside a scan.** `Projections` are the columns it passes up. A column used only in a filter is read too, but may not be listed. `Filters` are the conditions tested while reading. Fewer columns and earlier filters mean less work. In a warehouse that charges by data read, they also mean a smaller bill.
 5. **Problem 1: Cross Product.** Every row meets every row. It almost always means a forgotten join condition.
 6. **Problem 2: a filter the scan cannot skip with.** A plain range on `created_at` lets the database skip blocks of rows by their minimum and maximum. A test on text made from the date does not.
 7. **DuckDB helps you.** It rewrites `CAST(created_at AS DATE) = ...` and `date_trunc('month', created_at) = ...` into ranges by itself. It cannot do that for `strftime`. Not every database does this, so write the range yourself.
@@ -3288,8 +3288,8 @@ First row (join_step, listing_rows, result_rows): (Hash Join, 21, 6).
 **Hints**
 
 1. Read from the bottom. Each scan box names its table on the `Table:` line and ends with its row count.
-2. The join box sits above the two scans. Its title is the answer to the first question. The top box shows how many cities came out.
-3. The join step is `'Hash Join'`. The `listings` scan ends with the number of active listings, and the top box with the number of cities that have one. Check both with a `COUNT` if you are unsure.
+2. The join box sits above the two scans. Its title is the answer to the first question. The top step is the box just below `Summary`. Its row count shows how many cities came out.
+3. The join step is `'Hash Join'`. The `listings` scan ends with the number of active listings, and the top step with the number of cities that have one. Check both with a `COUNT` if you are unsure.
 
 ### 53. `cross_product`: Find the missing join
 
