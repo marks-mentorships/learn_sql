@@ -59,6 +59,7 @@ ORDER BY 1;
 │ 2020-01-05 │            1 │
 └────────────┴──────────────┘
 </code></pre>
+<p>In <code>GROUP BY 1</code> and <code>ORDER BY 1</code>, the <code>1</code> means the first selected column, here <code>day</code>.</p>
 <p>January 2 is missing. A chart made from this result jumps over it.</p>
 <p><img alt="Five January days as bars: without a calendar January 2 is missing and the bars close up, with a calendar it shows as 0" src="../../images/stage7/months_calendar/01_missing_day.png" /></p>
 <h2>Make a calendar</h2>
@@ -102,7 +103,7 @@ ORDER BY t.day;
 </ul>
 <h2>Common mistakes</h2>
 <ul>
-<li>Grouping by the month number alone, as in <code>month(created_at)</code>. The year is lost. In our data December 2019 then sorts after May 2020, and with two years of data their Januaries would be added together.</li>
+<li>Grouping by the month number alone, as in <code>month(created_at)</code>. Postgres has no <code>month</code> function; there you write <code>extract(month FROM created_at)</code>. The year is lost either way. In our data December 2019 then sorts after May 2020, and with two years of data their Januaries would be added together.</li>
 <li>Using <code>COUNT(*)</code> after the calendar join. The empty day still has one row, so it shows 1.</li>
 </ul>
 <p>Press <code>n</code> to move on.</p>

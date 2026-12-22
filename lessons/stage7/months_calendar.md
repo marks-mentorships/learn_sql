@@ -68,6 +68,8 @@ ORDER BY 1;
 └────────────┴──────────────┘
 ```
 
+In `GROUP BY 1` and `ORDER BY 1`, the `1` means the first selected column, here `day`.
+
 January 2 is missing. A chart made from this result jumps over it.
 
 ![Five January days as bars: without a calendar January 2 is missing and the bars close up, with a calendar it shows as 0](../../images/stage7/months_calendar/01_missing_day.png)
@@ -126,7 +128,7 @@ ORDER BY t.day;
 
 ## Common mistakes
 
-- Grouping by the month number alone, as in `month(created_at)`. The year is lost. In our data December 2019 then sorts after May 2020, and with two years of data their Januaries would be added together.
+- Grouping by the month number alone, as in `month(created_at)`. Postgres has no `month` function; there you write `extract(month FROM created_at)`. The year is lost either way. In our data December 2019 then sorts after May 2020, and with two years of data their Januaries would be added together.
 - Using `COUNT(*)` after the calendar join. The empty day still has one row, so it shows 1.
 
 Press `n` to move on.

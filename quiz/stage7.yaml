@@ -17,7 +17,7 @@ questions:
   - id: stage7_02
     difficulty: medium
     type: multiple_choice
-    prompt: "Which condition keeps every booking created in February 2020, and no other?"
+    prompt: "The table keeps growing for years, and a booking can be made at any second. Which condition always keeps every booking created in February 2020, and no other?"
     options:
       a: "`created_at BETWEEN '2020-02-01' AND '2020-02-29'`"
       b: "`created_at >= '2020-02-01' AND created_at < '2020-03-01'`"
