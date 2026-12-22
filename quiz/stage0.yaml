@@ -25,7 +25,7 @@ questions:
       d: "Two columns: id, and the real values of the region column"
     answer: c
     explanation: |
-      Without the comma, `name region` means "the column name, shown under the heading region". The query runs and the heading is wrong. Option c is what you see.
+      Without the comma, `name region` means "the column name, shown under the heading region". The query runs and the heading is wrong.
     related_item: first_query
 
   - id: stage0_03
@@ -48,7 +48,7 @@ questions:
     prompt: "Linh asks what one night costs at each place to stay. Which table has the answer?"
     options:
       a: "bookings"
-      b: "bookings and payments"
+      b: "payments"
       c: "cities"
       d: "listings"
     answer: d
@@ -67,7 +67,7 @@ questions:
       d: "It prints results without running the query"
     answer: b
     explanation: |
-      The database is opened for reading only. A statement such as `DELETE` fails with an error. Your files on disk are not affected.
+      The database is opened for reading only. A statement such as `DELETE` fails with an error. You can still edit your `.sql` files.
     related_item: homestay_data
 
   - id: stage0_06
