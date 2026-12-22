@@ -1,0 +1,25 @@
+id,host_id,city_id,title,price_per_night,max_guests,is_active
+1,31,1,Old Quarter Loft,42.00,2,true
+2,32,1,Lakeside Room,35.00,2,true
+3,31,1,West Lake Family House,88.00,6,true
+4,33,1,Train Street Studio,29.50,2,false
+5,34,2,District 1 Studio,48.00,2,true
+6,34,2,Riverside Apartment,75.00,4,true
+7,35,2,Rooftop Flat,75.00,4,true
+8,35,2,Backpacker Room,18.00,1,true
+9,36,3,Beach Bungalow,60.00,3,true
+10,36,3,Dragon Bridge Flat,52.00,4,true
+11,37,3,Surf Shack,26.00,2,true
+12,37,3,My Khe Villa,145.00,8,true
+13,38,4,Lantern House,55.00,4,true
+14,38,4,Rice Field Homestay,38.00,3,true
+15,39,4,Tailor Street Room,38.00,2,true
+16,40,6,Quiet lake Cabin,47.00,2,true
+17,40,6,Pine Hill Cottage,64.00,5,true
+18,32,6,Flower Garden Room,31.00,2,true
+19,39,5,Citadel Guesthouse,33.00,3,true
+20,33,5,Perfume River House,58.00,5,true
+21,33,5,Garden Villa Hue,95.00,6,false
+22,32,1,Tiny Lakehouse,24.00,1,true
+23,37,3,Han River Penthouse,210.00,6,true
+24,39,4,An Bang Tent,12.00,2,false

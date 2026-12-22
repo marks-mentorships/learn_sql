@@ -1,0 +1,638 @@
+# curriculum.yaml: every lesson and exercise in the sql-learn course.
+#
+# Item format, the check rules and how to add an item: see CLAUDE.md.
+# Goals, task texts, scaffolds, solutions and hints for every item: see SPEC.md.
+# `expected` is the reference solution. The verifier runs it and the learner's file
+# on the same fresh data and compares the two results.
+
+# What the learner's computer needs. For the `doctor` command.
+requires:
+  python: ">=3.11"
+  commands: [uv]
+  docker: false
+  ports: []
+
+stages:
+  - id: stage_0_setup
+    title: "Stage 0 — Setup"
+    items:
+      - id: welcome
+        title: "Welcome to SQL"
+        type: lesson
+        file: lessons/stage0/welcome.html
+
+      - id: homestay_data
+        title: "The homestay data and your two tabs"
+        type: lesson
+        file: lessons/stage0/homestay_data.html
+
+      - id: build_database
+        title: "Build the database"
+        type: exercise
+        lesson:   lessons/stage0/homestay_data.html
+        exercise: exercises/stage0/build_database.sql
+        original: originals/stage0/build_database.sql
+        hints:    hints/stage0/build_database.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: database_ready
+              tables: {cities: 8, users: 40, listings: 24, bookings: 240, payments: 321}
+
+      - id: first_query
+        title: "Your first query"
+        type: exercise
+        lesson:   lessons/stage0/welcome.html
+        exercise: exercises/stage0/first_query.sql
+        original: originals/stage0/first_query.sql
+        hints:    hints/stage0/first_query.md
+        verifier: sql
+        quiz:     quiz/stage0.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage0/first_query.sql
+
+  - id: stage_1_select
+    title: "Stage 1 — SELECT, WHERE and ORDER BY"
+    items:
+      - id: select_from
+        title: "SELECT, ORDER BY and LIMIT"
+        type: lesson
+        file: lessons/stage1/select_from.html
+
+      - id: pick_columns
+        title: "Pick and compute columns"
+        type: exercise
+        lesson:   lessons/stage1/select_from.html
+        exercise: exercises/stage1/pick_columns.sql
+        original: originals/stage1/pick_columns.sql
+        hints:    hints/stage1/pick_columns.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage1/pick_columns.sql
+
+      - id: top_listings
+        title: "The five most expensive listings"
+        type: exercise
+        lesson:   lessons/stage1/select_from.html
+        exercise: exercises/stage1/top_listings.sql
+        original: originals/stage1/top_listings.sql
+        hints:    hints/stage1/top_listings.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage1/top_listings.sql
+              ordered: true
+
+      - id: where_filters
+        title: "WHERE: keep the rows you need"
+        type: lesson
+        file: lessons/stage1/where_filters.html
+
+      - id: filter_listings
+        title: "Combine AND and OR"
+        type: exercise
+        lesson:   lessons/stage1/where_filters.html
+        exercise: exercises/stage1/filter_listings.sql
+        original: originals/stage1/filter_listings.sql
+        hints:    hints/stage1/filter_listings.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage1/filter_listings.sql
+
+      - id: search_titles
+        title: "Search text in any case"
+        type: exercise
+        lesson:   lessons/stage1/where_filters.html
+        exercise: exercises/stage1/search_titles.sql
+        original: originals/stage1/search_titles.sql
+        hints:    hints/stage1/search_titles.md
+        verifier: sql
+        quiz:     quiz/stage1.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage1/search_titles.sql
+
+  - id: stage_2_nulls
+    title: "Stage 2 — NULL and CASE"
+    items:
+      - id: null_logic
+        title: "NULL means unknown"
+        type: lesson
+        file: lessons/stage2/null_logic.html
+
+      - id: not_hanoi
+        title: "Users outside Hanoi"
+        type: exercise
+        lesson:   lessons/stage2/null_logic.html
+        exercise: exercises/stage2/not_hanoi.sql
+        original: originals/stage2/not_hanoi.sql
+        hints:    hints/stage2/not_hanoi.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage2/not_hanoi.sql
+
+      - id: contact_list
+        title: "A contact for every user"
+        type: exercise
+        lesson:   lessons/stage2/null_logic.html
+        exercise: exercises/stage2/contact_list.sql
+        original: originals/stage2/contact_list.sql
+        hints:    hints/stage2/contact_list.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage2/contact_list.sql
+
+      - id: case_when
+        title: "CASE: turn values into labels"
+        type: lesson
+        file: lessons/stage2/case_when.html
+
+      - id: rating_labels
+        title: "Label the ratings"
+        type: exercise
+        lesson:   lessons/stage2/case_when.html
+        exercise: exercises/stage2/rating_labels.sql
+        original: originals/stage2/rating_labels.sql
+        hints:    hints/stage2/rating_labels.md
+        verifier: sql
+        quiz:     quiz/stage2.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage2/rating_labels.sql
+
+  - id: stage_3_aggregates
+    title: "Stage 3 — Aggregates and GROUP BY"
+    items:
+      - id: aggregates
+        title: "COUNT, SUM and AVG"
+        type: lesson
+        file: lessons/stage3/aggregates.html
+
+      - id: count_ratings
+        title: "Four numbers about bookings"
+        type: exercise
+        lesson:   lessons/stage3/aggregates.html
+        exercise: exercises/stage3/count_ratings.sql
+        original: originals/stage3/count_ratings.sql
+        hints:    hints/stage3/count_ratings.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage3/count_ratings.sql
+
+      - id: group_by
+        title: "GROUP BY and HAVING"
+        type: lesson
+        file: lessons/stage3/group_by.html
+
+      - id: bookings_by_status
+        title: "Bookings per status"
+        type: exercise
+        lesson:   lessons/stage3/group_by.html
+        exercise: exercises/stage3/bookings_by_status.sql
+        original: originals/stage3/bookings_by_status.sql
+        hints:    hints/stage3/bookings_by_status.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage3/bookings_by_status.sql
+              ordered: true
+
+      - id: busy_guests
+        title: "Guests with many stays"
+        type: exercise
+        lesson:   lessons/stage3/group_by.html
+        exercise: exercises/stage3/busy_guests.sql
+        original: originals/stage3/busy_guests.sql
+        hints:    hints/stage3/busy_guests.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage3/busy_guests.sql
+
+      - id: cancel_rate
+        title: "Cancel rate per listing"
+        type: exercise
+        lesson:   lessons/stage3/group_by.html
+        exercise: exercises/stage3/cancel_rate.sql
+        original: originals/stage3/cancel_rate.sql
+        hints:    hints/stage3/cancel_rate.md
+        verifier: sql
+        quiz:     quiz/stage3.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage3/cancel_rate.sql
+
+  - id: stage_4_joins
+    title: "Stage 4 — Joins"
+    items:
+      - id: inner_join
+        title: "INNER JOIN: follow the keys"
+        type: lesson
+        file: lessons/stage4/inner_join.html
+
+      - id: listing_city
+        title: "Add the city name"
+        type: exercise
+        lesson:   lessons/stage4/inner_join.html
+        exercise: exercises/stage4/listing_city.sql
+        original: originals/stage4/listing_city.sql
+        hints:    hints/stage4/listing_city.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage4/listing_city.sql
+
+      - id: booking_details
+        title: "Join four tables"
+        type: exercise
+        lesson:   lessons/stage4/inner_join.html
+        exercise: exercises/stage4/booking_details.sql
+        original: originals/stage4/booking_details.sql
+        hints:    hints/stage4/booking_details.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage4/booking_details.sql
+
+      - id: left_join
+        title: "LEFT JOIN: keep the rows without a match"
+        type: lesson
+        file: lessons/stage4/left_join.html
+
+      - id: empty_listings
+        title: "Listings nobody booked"
+        type: exercise
+        lesson:   lessons/stage4/left_join.html
+        exercise: exercises/stage4/empty_listings.sql
+        original: originals/stage4/empty_listings.sql
+        hints:    hints/stage4/empty_listings.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage4/empty_listings.sql
+
+      - id: bookings_per_city
+        title: "Completed bookings per city, zeros included"
+        type: exercise
+        lesson:   lessons/stage4/left_join.html
+        exercise: exercises/stage4/bookings_per_city.sql
+        original: originals/stage4/bookings_per_city.sql
+        hints:    hints/stage4/bookings_per_city.md
+        verifier: sql
+        quiz:     quiz/stage4.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage4/bookings_per_city.sql
+
+  - id: stage_5_ctes
+    title: "Stage 5 — Subqueries and CTEs"
+    items:
+      - id: subqueries
+        title: "Subqueries"
+        type: lesson
+        file: lessons/stage5/subqueries.html
+
+      - id: above_average
+        title: "Dearer than average"
+        type: exercise
+        lesson:   lessons/stage5/subqueries.html
+        exercise: exercises/stage5/above_average.sql
+        original: originals/stage5/above_average.sql
+        hints:    hints/stage5/above_average.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage5/above_average.sql
+
+      - id: never_referred
+        title: "Users who never referred anybody"
+        type: exercise
+        lesson:   lessons/stage5/subqueries.html
+        exercise: exercises/stage5/never_referred.sql
+        original: originals/stage5/never_referred.sql
+        hints:    hints/stage5/never_referred.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage5/never_referred.sql
+
+      - id: ctes
+        title: "CTEs: name each step"
+        type: lesson
+        file: lessons/stage5/ctes.html
+
+      - id: guest_average
+        title: "Bookings per guest, on average"
+        type: exercise
+        lesson:   lessons/stage5/ctes.html
+        exercise: exercises/stage5/guest_average.sql
+        original: originals/stage5/guest_average.sql
+        hints:    hints/stage5/guest_average.md
+        verifier: sql
+        quiz:     quiz/stage5.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage5/guest_average.sql
+            - type: sql_matches
+              pattern: '\bwith\b'
+              message: "Right numbers. Now write it with a CTE: start the query with WITH."
+
+  - id: stage_6_fan_out
+    title: "Stage 6 — Joins that fan out"
+    items:
+      - id: grain
+        title: "Grain: what is one row?"
+        type: lesson
+        file: lessons/stage6/grain.html
+
+      - id: split_payments
+        title: "Find the bookings that repeat"
+        type: exercise
+        lesson:   lessons/stage6/grain.html
+        exercise: exercises/stage6/split_payments.sql
+        original: originals/stage6/split_payments.sql
+        hints:    hints/stage6/split_payments.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage6/split_payments.sql
+
+      - id: fix_fan_out
+        title: "Repair a double count"
+        type: exercise
+        lesson:   lessons/stage6/grain.html
+        exercise: exercises/stage6/fix_fan_out.sql
+        original: originals/stage6/fix_fan_out.sql
+        hints:    hints/stage6/fix_fan_out.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage6/fix_fan_out.sql
+
+      - id: revenue_two_ways
+        title: "One word, two revenues"
+        type: exercise
+        lesson:   lessons/stage6/grain.html
+        exercise: exercises/stage6/revenue_two_ways.sql
+        original: originals/stage6/revenue_two_ways.sql
+        hints:    hints/stage6/revenue_two_ways.md
+        verifier: sql
+        quiz:     quiz/stage6.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage6/revenue_two_ways.sql
+
+  - id: stage_7_dates
+    title: "Stage 7 — Dates and time"
+    items:
+      - id: date_ranges
+        title: "Dates, timestamps and safe ranges"
+        type: lesson
+        file: lessons/stage7/date_ranges.html
+
+      - id: january_bookings
+        title: "All of January"
+        type: exercise
+        lesson:   lessons/stage7/date_ranges.html
+        exercise: exercises/stage7/january_bookings.sql
+        original: originals/stage7/january_bookings.sql
+        hints:    hints/stage7/january_bookings.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage7/january_bookings.sql
+
+      - id: long_stays
+        title: "Nights and lead time"
+        type: exercise
+        lesson:   lessons/stage7/date_ranges.html
+        exercise: exercises/stage7/long_stays.sql
+        original: originals/stage7/long_stays.sql
+        hints:    hints/stage7/long_stays.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage7/long_stays.sql
+
+      - id: months_calendar
+        title: "Months and missing days"
+        type: lesson
+        file: lessons/stage7/months_calendar.html
+
+      - id: bookings_by_month
+        title: "Bookings per month"
+        type: exercise
+        lesson:   lessons/stage7/months_calendar.html
+        exercise: exercises/stage7/bookings_by_month.sql
+        original: originals/stage7/bookings_by_month.sql
+        hints:    hints/stage7/bookings_by_month.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage7/bookings_by_month.sql
+              ordered: true
+
+      - id: quiet_days
+        title: "Every day of January, zeros included"
+        type: exercise
+        lesson:   lessons/stage7/months_calendar.html
+        exercise: exercises/stage7/quiet_days.sql
+        original: originals/stage7/quiet_days.sql
+        hints:    hints/stage7/quiet_days.md
+        verifier: sql
+        quiz:     quiz/stage7.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage7/quiet_days.sql
+              ordered: true
+
+  - id: stage_8_windows
+    title: "Stage 8 — Window functions"
+    items:
+      - id: window_basics
+        title: "OVER and PARTITION BY"
+        type: lesson
+        file: lessons/stage8/window_basics.html
+
+      - id: price_vs_city
+        title: "Price against the city average"
+        type: exercise
+        lesson:   lessons/stage8/window_basics.html
+        exercise: exercises/stage8/price_vs_city.sql
+        original: originals/stage8/price_vs_city.sql
+        hints:    hints/stage8/price_vs_city.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage8/price_vs_city.sql
+
+      - id: ranking
+        title: "ROW_NUMBER, RANK and top N per group"
+        type: lesson
+        file: lessons/stage8/ranking.html
+
+      - id: top_two_per_city
+        title: "Two dearest listings per city"
+        type: exercise
+        lesson:   lessons/stage8/ranking.html
+        exercise: exercises/stage8/top_two_per_city.sql
+        original: originals/stage8/top_two_per_city.sql
+        hints:    hints/stage8/top_two_per_city.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage8/top_two_per_city.sql
+
+      - id: latest_booking
+        title: "Each guest's latest booking"
+        type: exercise
+        lesson:   lessons/stage8/ranking.html
+        exercise: exercises/stage8/latest_booking.sql
+        original: originals/stage8/latest_booking.sql
+        hints:    hints/stage8/latest_booking.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage8/latest_booking.sql
+
+      - id: running_lag
+        title: "Running totals and LAG"
+        type: lesson
+        file: lessons/stage8/running_lag.html
+
+      - id: running_revenue
+        title: "Running revenue in January"
+        type: exercise
+        lesson:   lessons/stage8/running_lag.html
+        exercise: exercises/stage8/running_revenue.sql
+        original: originals/stage8/running_revenue.sql
+        hints:    hints/stage8/running_revenue.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage8/running_revenue.sql
+              ordered: true
+
+      - id: month_over_month
+        title: "Month over month"
+        type: exercise
+        lesson:   lessons/stage8/running_lag.html
+        exercise: exercises/stage8/month_over_month.sql
+        original: originals/stage8/month_over_month.sql
+        hints:    hints/stage8/month_over_month.md
+        verifier: sql
+        quiz:     quiz/stage8.yaml
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage8/month_over_month.sql
+              ordered: true
+
+  - id: stage_9_plans
+    title: "Stage 9 — Query plans and a final report"
+    items:
+      - id: query_plans
+        title: "Reading a query plan"
+        type: lesson
+        file: lessons/stage9/query_plans.html
+
+      - id: read_plan
+        title: "Read a plan"
+        type: exercise
+        lesson:   lessons/stage9/query_plans.html
+        exercise: exercises/stage9/read_plan.sql
+        original: originals/stage9/read_plan.sql
+        hints:    hints/stage9/read_plan.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage9/read_plan.sql
+
+      - id: cross_product
+        title: "Find the missing join"
+        type: exercise
+        lesson:   lessons/stage9/query_plans.html
+        exercise: exercises/stage9/cross_product.sql
+        original: originals/stage9/cross_product.sql
+        hints:    hints/stage9/cross_product.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage9/cross_product.sql
+            - type: plan_lacks
+              pattern: 'CROSS_PRODUCT'
+              message: "The plan still has a Cross Product. Give every joined table an ON condition."
+
+      - id: range_filter
+        title: "Give the scan a range"
+        type: exercise
+        lesson:   lessons/stage9/query_plans.html
+        exercise: exercises/stage9/range_filter.sql
+        original: originals/stage9/range_filter.sql
+        hints:    hints/stage9/range_filter.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage9/range_filter.sql
+            - type: plan_matches
+              pattern: 'created_at >= ''2020-04-01'
+              message: "Right rows, but the scan has no range on created_at yet. Compare created_at with two dates."
+
+      - id: city_report
+        title: "The founder's report"
+        type: exercise
+        lesson:   lessons/stage9/query_plans.html
+        exercise: exercises/stage9/city_report.sql
+        original: originals/stage9/city_report.sql
+        hints:    hints/stage9/city_report.md
+        verifier: sql
+        sql_checks:
+          rules:
+            - type: query_result
+              expected: solutions/stage9/city_report.sql
+              ordered: true
+
+      - id: next_steps
+        title: "Where to go next"
+        type: lesson
+        file: lessons/stage9/next_steps.html
+        quiz: quiz/stage9.yaml
