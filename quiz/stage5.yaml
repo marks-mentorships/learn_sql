@@ -1,0 +1,113 @@
+topic: stage5
+questions:
+  - id: stage5_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`WHERE city_id IN (SELECT id FROM cities WHERE region = 'North')`. What does the subquery stand for here?"
+    options:
+      a: "A list of city ids"
+      b: "One single city id and nothing more"
+      c: "A new table saved in the database"
+      d: "A column added to the outer result"
+    answer: a
+    explanation: |
+      After `IN`, the subquery gives a list: one column, any number of rows. Nothing is saved and no column is added.
+    related_item: subqueries
+
+  - id: stage5_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `SELECT 5 NOT IN (1, 2, NULL);` return?"
+    options:
+      a: "`true`, because 5 is not listed"
+      b: "`NULL`, which means unknown"
+      c: "`false`, as the list has a NULL"
+      d: "An error about the NULL value"
+    answer: b
+    explanation: |
+      `5 <> 1` and `5 <> 2` are true, but `5 <> NULL` is unknown. The whole test is unknown, so `WHERE` would drop the row.
+    related_item: never_referred
+
+  - id: stage5_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "What does `NOT EXISTS (SELECT 1 FROM bookings AS b WHERE b.listing_id = l.id)` test for each listing `l`?"
+    options:
+      a: "That the listing id is not the number 1"
+      b: "That `bookings` has no NULL `listing_id`"
+      c: "That no booking matches this listing"
+      d: "That `bookings` is an empty table"
+    answer: c
+    explanation: |
+      `NOT EXISTS` is true when the subquery returns no rows. The inner query mentions `l.id`, so it runs for this one listing. The `1` is only a placeholder.
+    related_item: subqueries
+
+  - id: stage5_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Why does `WHERE price_per_night > AVG(price_per_night)` fail?"
+    options:
+      a: "`AVG` only works on whole numbers, not on prices"
+      b: "`>` cannot compare a price with a decimal number"
+      c: "`AVG` must always be written together with `GROUP BY`"
+      d: "`WHERE` tests one row at a time, before aggregates"
+    answer: d
+    explanation: |
+      DuckDB says `WHERE clause cannot contain aggregates!`. Compute the average in a subquery and compare each row with that value.
+    related_item: above_average
+
+  - id: stage5_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You want the average number of bookings per guest. Which plan works?"
+    options:
+      a: "Count per guest in a CTE, then average"
+      b: "Write `AVG(COUNT(*))` with `GROUP BY user_id`"
+      c: "Write `AVG(user_id)` from the `bookings` table"
+      d: "Write `COUNT(AVG(*))` without any `GROUP BY`"
+    answer: a
+    explanation: |
+      It takes two steps. An aggregate inside an aggregate, as in option b, fails with `aggregate function calls cannot be nested`.
+    related_item: guest_average
+
+  - id: stage5_06
+    difficulty: easy
+    type: multiple_choice
+    prompt: "How long does the name of a CTE exist?"
+    options:
+      a: "Until you close the DuckDB shell"
+      b: "Only for the query with its `WITH`"
+      c: "Until you delete it with `DROP TABLE`"
+      d: "Forever, saved in the database file"
+    answer: b
+    explanation: |
+      The name is gone after the `;`. A CTE saves nothing in the database.
+    related_item: ctes
+
+  - id: stage5_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You have the CTE `a` and want a second CTE `b` that reads from it. How do you continue after the `)` of `a`?"
+    options:
+      a: "`; WITH b AS (...)`"
+      b: "`WITH b AS (...)`"
+      c: "`, b AS (...)`"
+      d: "`AND b AS (...)`"
+    answer: c
+    explanation: |
+      Write `WITH` once and separate the CTEs with a comma. A `;` would end the query, and `a` would be gone.
+    related_item: ctes
+
+  - id: stage5_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "`users.referred_by` holds ids and some NULLs. What does `SELECT id FROM users WHERE id NOT IN (SELECT referred_by FROM users);` return?"
+    options:
+      a: "Every user who never referred anybody"
+      b: "Every user who was never referred"
+      c: "An error, because of the NULLs"
+      d: "No rows at all, and no error"
+    answer: d
+    explanation: |
+      One NULL in the list makes `NOT IN` false or unknown for every id, never true. Remove the NULLs in the subquery or use `NOT EXISTS`.
+    related_item: never_referred

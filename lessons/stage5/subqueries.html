@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Subqueries</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Subqueries</h1>
+<p>Some questions need two steps. &ldquo;Which listing has the highest price?&rdquo; First find the highest price. Then find the listing with that price. You can write both steps in one query.</p>
+<p>A <strong>subquery</strong> is a query in parentheses inside another query. The outer query uses its result as a single value, as a list of values, or as a table.</p>
+<h2>One value</h2>
+<p>Run the inner query alone first.</p>
+<pre><code class="language-sql">SELECT MAX(price_per_night) FROM listings;
+</code></pre>
+<pre><code class="language-text">┌──────────────────────┐
+│ max(price_per_night) │
+│    decimal(10,2)     │
+├──────────────────────┤
+│               210.00 │
+└──────────────────────┘
+</code></pre>
+<p>Now put it in parentheses where you would type the number.</p>
+<pre><code class="language-sql">SELECT title, price_per_night
+FROM listings
+WHERE price_per_night = (SELECT MAX(price_per_night) FROM listings);
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────────────┐
+│        title        │ price_per_night │
+│       varchar       │  decimal(10,2)  │
+├─────────────────────┼─────────────────┤
+│ Han River Penthouse │          210.00 │
+└─────────────────────┴─────────────────┘
+</code></pre>
+<ul>
+<li>The part in parentheses gives <code>210.00</code>.</li>
+<li>The outer query keeps the rows with that price.</li>
+<li>When the data changes, the query still finds the highest price. A typed number would not.</li>
+</ul>
+<p>A subquery used as one value must return one column and at most one row. More rows or more columns are an error.</p>
+<h2>A list</h2>
+<p>With <code>IN</code>, the subquery can return many rows of one column. This one finds the listings in cities of the North region.</p>
+<pre><code class="language-sql">SELECT title, city_id
+FROM listings
+WHERE city_id IN (SELECT id FROM cities WHERE region = 'North')
+ORDER BY title;
+</code></pre>
+<pre><code class="language-text">┌────────────────────────┬─────────┐
+│         title          │ city_id │
+│        varchar         │  int32  │
+├────────────────────────┼─────────┤
+│ Lakeside Room          │       1 │
+│ Old Quarter Loft       │       1 │
+│ Tiny Lakehouse         │       1 │
+│ Train Street Studio    │       1 │
+│ West Lake Family House │       1 │
+└────────────────────────┴─────────┘
+</code></pre>
+<h2>A table</h2>
+<p>A subquery in <code>FROM</code> works as a table. Give it a name with <code>AS</code>.</p>
+<pre><code class="language-sql">SELECT title, city_id
+FROM (
+    SELECT title, city_id
+    FROM listings
+    WHERE price_per_night &gt; 100
+) AS dear;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────┐
+│        title        │ city_id │
+│       varchar       │  int32  │
+├─────────────────────┼─────────┤
+│ My Khe Villa        │       3 │
+│ Han River Penthouse │       3 │
+└─────────────────────┴─────────┘
+</code></pre>
+<h2>The NOT IN trap</h2>
+<p><code>NOT IN</code> keeps the values that are not in the list. These cities have no listings:</p>
+<pre><code class="language-sql">SELECT name
+FROM cities
+WHERE id NOT IN (SELECT city_id FROM listings)
+ORDER BY name;
+</code></pre>
+<pre><code class="language-text">┌───────────┐
+│   name    │
+│  varchar  │
+├───────────┤
+│ Hai Phong │
+│ Sa Pa     │
+└───────────┘
+</code></pre>
+<p>Now add one <code>NULL</code> to the list. <code>UNION ALL SELECT NULL</code> adds one extra row. It is here only to show the trap.</p>
+<pre><code class="language-sql">SELECT name
+FROM cities
+WHERE id NOT IN (SELECT city_id FROM listings UNION ALL SELECT NULL)
+ORDER BY name;
+</code></pre>
+<pre><code class="language-text">┌─────────┐
+│  name   │
+│ varchar │
+└─────────┘
+  0 rows
+</code></pre>
+<p>No rows, and no error. <code>NULL</code> means unknown. SQL cannot say that a city is different from an unknown value.</p>
+<p><img alt="2 NOT IN (1, NULL) split into two tests. 2 &lt;&gt; 1 is true. 2 &lt;&gt; NULL is unknown. True AND unknown is unknown, so WHERE drops the row." src="../../images/stage5/subqueries/01_not_in_null.png" /></p>
+<pre><code class="language-sql">SELECT 2 NOT IN (1, NULL) AS result;
+</code></pre>
+<pre><code class="language-text">┌─────────┐
+│ result  │
+│ boolean │
+├─────────┤
+│ NULL    │
+└─────────┘
+</code></pre>
+<p>The shell prints unknown as <code>NULL</code>. <code>WHERE</code> keeps a row only when the test is true.</p>
+<p>If the column in the subquery can hold <code>NULL</code>, you have two repairs:</p>
+<ul>
+<li>Remove the NULLs inside the subquery with <code>WHERE ... IS NOT NULL</code>.</li>
+<li>Use <code>NOT EXISTS</code>.</li>
+</ul>
+<h2>EXISTS</h2>
+<p><code>EXISTS</code> asks one thing: does the subquery return at least one row? <code>NOT EXISTS</code> is true when it returns none. These listings have no booking:</p>
+<pre><code class="language-sql">SELECT l.title
+FROM listings AS l
+WHERE NOT EXISTS (SELECT 1 FROM bookings AS b WHERE b.listing_id = l.id)
+ORDER BY l.title;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┐
+│        title        │
+│       varchar       │
+├─────────────────────┤
+│ An Bang Tent        │
+│ Garden Villa Hue    │
+│ Han River Penthouse │
+└─────────────────────┘
+</code></pre>
+<ul>
+<li>The inner query mentions <code>l.id</code>, a column of the outer row. This is a <strong>correlated</strong> subquery. Read it as: for this listing, is there a booking?</li>
+<li><code>SELECT 1</code> is a habit. <code>EXISTS</code> only looks for rows, not at their values.</li>
+<li>A <code>NULL</code> in <code>b.listing_id</code> matches no listing and does no harm. <code>NOT EXISTS</code> has no NULL trap.</li>
+</ul>
+<h2>Common mistakes</h2>
+<ul>
+<li><code>WHERE price_per_night &gt; AVG(price_per_night)</code> fails with <code>WHERE clause cannot contain aggregates!</code>. <code>WHERE</code> looks at one row at a time. Put the average in a subquery.</li>
+<li>Using <code>=</code> with a subquery that returns several rows. Use <code>IN</code>.</li>
+<li>Using <code>NOT IN</code> on a column that can be <code>NULL</code>.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

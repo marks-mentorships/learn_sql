@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>CTEs: name each step</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>CTEs: name each step</h1>
+<p>A query with subqueries inside subqueries is hard to read. A <strong>CTE</strong> (common table expression) lets you give each step a name.</p>
+<h2>WITH</h2>
+<p>Write <code>WITH</code>, a name, <code>AS</code>, and a query in parentheses. Then write the main query. It uses the name like a table.</p>
+<pre><code class="language-sql">WITH per_city AS (
+    SELECT city_id, COUNT(*) AS listings
+    FROM listings
+    GROUP BY city_id
+)
+SELECT COUNT(*) AS cities, MAX(listings) AS most_listings
+FROM per_city;
+</code></pre>
+<pre><code class="language-text">┌────────┬───────────────┐
+│ cities │ most_listings │
+│ int64  │     int64     │
+├────────┼───────────────┤
+│      6 │             5 │
+└────────┴───────────────┘
+</code></pre>
+<ul>
+<li><code>per_city</code> has one row for each city that has listings.</li>
+<li>The last <code>SELECT</code> reads those rows and returns one row: how many cities, and the most listings in one city.</li>
+</ul>
+<h2>Read top to bottom</h2>
+<p>You read a nested subquery from the inside out. You read a CTE from the top down, like a recipe. Both give the same result.</p>
+<p><img alt="On the left, the step per_user with three of its 27 rows, then an arrow to a final result of one row. On the right, the same query written with nested parentheses and read from the inside out." src="../../images/stage5/ctes/01_cte_steps.png" /></p>
+<h2>Aggregate twice</h2>
+<p>&ldquo;How many listings does a city have on average?&rdquo; needs two steps. First count per city. Then average the counts.</p>
+<p>You cannot do both in one step. <code>AVG(COUNT(*))</code> fails with <code>aggregate function calls cannot be nested</code>.</p>
+<p>With a subquery in <code>FROM</code>:</p>
+<pre><code class="language-sql">SELECT ROUND(AVG(listings), 2) AS avg_listings
+FROM (
+    SELECT city_id, COUNT(*) AS listings
+    FROM listings
+    GROUP BY city_id
+) AS per_city;
+</code></pre>
+<pre><code class="language-text">┌──────────────┐
+│ avg_listings │
+│    double    │
+├──────────────┤
+│          4.0 │
+└──────────────┘
+</code></pre>
+<p>With a CTE:</p>
+<pre><code class="language-sql">WITH per_city AS (
+    SELECT city_id, COUNT(*) AS listings
+    FROM listings
+    GROUP BY city_id
+)
+SELECT ROUND(AVG(listings), 2) AS avg_listings
+FROM per_city;
+</code></pre>
+<pre><code class="language-text">┌──────────────┐
+│ avg_listings │
+│    double    │
+├──────────────┤
+│          4.0 │
+└──────────────┘
+</code></pre>
+<p><code>4.0</code> is the average over the cities that have listings. A city with no listings has no row in <code>per_city</code>, so it does not count.</p>
+<h2>Several steps</h2>
+<p>Separate CTEs with a comma. A later CTE can use an earlier one. Write <code>WITH</code> only once.</p>
+<pre><code class="language-sql">WITH per_city AS (
+    SELECT city_id, COUNT(*) AS listings
+    FROM listings
+    GROUP BY city_id
+),
+big AS (
+    SELECT city_id, listings
+    FROM per_city
+    WHERE listings &gt;= 4
+)
+SELECT c.name, big.listings
+FROM big
+INNER JOIN cities AS c ON c.id = big.city_id
+ORDER BY big.listings DESC, c.name;
+</code></pre>
+<pre><code class="language-text">┌──────────────────┬──────────┐
+│       name       │ listings │
+│     varchar      │  int64   │
+├──────────────────┼──────────┤
+│ Da Nang          │        5 │
+│ Hanoi            │        5 │
+│ Ho Chi Minh City │        4 │
+│ Hoi An           │        4 │
+└──────────────────┴──────────┘
+</code></pre>
+<h2>Check each step</h2>
+<p>Before you write the next step, look at this one. Change the last query to <code>SELECT * FROM per_city</code>.</p>
+<pre><code class="language-sql">WITH per_city AS (
+    SELECT city_id, COUNT(*) AS listings
+    FROM listings
+    GROUP BY city_id
+)
+SELECT *
+FROM per_city
+ORDER BY city_id;
+</code></pre>
+<pre><code class="language-text">┌─────────┬──────────┐
+│ city_id │ listings │
+│  int32  │  int64   │
+├─────────┼──────────┤
+│       1 │        5 │
+│       2 │        4 │
+│       3 │        5 │
+│       4 │        4 │
+│       5 │        3 │
+│       6 │        3 │
+└─────────┴──────────┘
+</code></pre>
+<h2>It lives for one query</h2>
+<p>The name <code>per_city</code> is gone after the <code>;</code>. A second query that uses it fails with <code>Table with name per_city does not exist!</code>. Nothing is saved in the database.</p>
+<p>Data teams use the same pattern in dbt models: a chain of CTEs, then one final <code>SELECT</code>.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>A comma after the last CTE. DuckDB accepts it, but many databases report an error. Leave it out.</li>
+<li>Writing <code>WITH</code> again for the second CTE. It is a syntax error. Use a comma.</li>
+<li>Using the CTE name in a later query. It exists only in its own query.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
