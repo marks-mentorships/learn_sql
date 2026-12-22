@@ -1,4 +1,4 @@
--- Exercise: Two dearest listings per city
+-- Exercise: The two most expensive listings per city
 --
 -- The home page shows two premium listings for each city.
 --

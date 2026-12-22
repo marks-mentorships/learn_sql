@@ -78,7 +78,7 @@ FROM (
     SELECT title, city_id
     FROM listings
     WHERE price_per_night > 100
-) AS dear;
+) AS expensive;
 ```
 
 ```text

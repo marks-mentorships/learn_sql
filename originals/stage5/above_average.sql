@@ -1,4 +1,4 @@
--- Exercise: Dearer than average
+-- Exercise: Above the average price
 --
 -- Linh asks which listings cost more than the average listing.
 --

@@ -45,13 +45,13 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </tr>
 </tbody>
 </table>
-<pre><code class="language-sql">SELECT MIN(price_per_night) AS cheapest,
-       MAX(price_per_night) AS dearest,
+<pre><code class="language-sql">SELECT MIN(price_per_night) AS lowest,
+       MAX(price_per_night) AS highest,
        SUM(max_guests) AS guest_places
 FROM listings;
 </code></pre>
 <pre><code class="language-text">┌───────────────┬───────────────┬──────────────┐
-│   cheapest    │    dearest    │ guest_places │
+│    lowest     │    highest    │ guest_places │
 │ decimal(10,2) │ decimal(10,2) │    int128    │
 ├───────────────┼───────────────┼──────────────┤
 │         12.00 │        210.00 │           81 │

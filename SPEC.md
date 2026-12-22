@@ -143,7 +143,7 @@ Other cases:
 - A query that runs longer than 10 seconds is stopped, with a hint about a missing join condition.
 - `syntax_ok` stays true and there is always at least one test, so the engine never prints "No tests were collected".
 
-Use `sql_matches` only when the task names the tool to use (one exercise). In all other cases any query with the right result passes.
+Use `sql_matches` only when the task names the tool to use (`guest_average` and `city_report`). In all other cases any query with the right result passes.
 
 The code below passes every check listed in this file, on the base classes of `learn_engine` v0.1.1. `tests/test_sql_exercises.py` runs them.
 
@@ -770,8 +770,8 @@ First rows (id, title, city_id, price_per_night): (1, Old Quarter Loft, 1, 42.00
 -- Hosts type titles by hand: Lakeside, West Lake, lake, Lakehouse.
 --
 -- Task:
---   Return every listing whose title contains the word lake, in any mix of
---   upper and lower case.
+--   Return every listing whose title contains the letters lake, in any
+--   mix of upper and lower case.
 --   Columns: id, title.
 --
 -- Check it: press v in sql-learn. Expect 4 rows.
@@ -1824,7 +1824,7 @@ WHERE price_per_night = (SELECT MAX(price_per_night) FROM listings);
 - `WHERE price > AVG(price)` fails: `WHERE clause cannot contain aggregates!`.
 - Using `NOT IN` on a column that can be NULL.
 
-### 29. `above_average`: Dearer than average
+### 29. `above_average`: Above the average price
 
 - **Type:** exercise
 - **Goal:** Compare each row with one value from a subquery.
@@ -1833,7 +1833,7 @@ WHERE price_per_night = (SELECT MAX(price_per_night) FROM listings);
 **Task and scaffold** (`exercises/stage5/above_average.sql`, same text in `originals/stage5/above_average.sql`)
 
 ```sql
--- Exercise: Dearer than average
+-- Exercise: Above the average price
 --
 -- Linh asks which listings cost more than the average listing.
 --
@@ -2833,7 +2833,7 @@ ORDER BY row_number;
 - `WHERE ROW_NUMBER() OVER (...) = 1` fails: `WHERE clause cannot contain window functions!`.
 - Leaving out the tie-breaker: the result can change from run to run.
 
-### 46. `top_two_per_city`: Two dearest listings per city
+### 46. `top_two_per_city`: The two most expensive listings per city
 
 - **Type:** exercise
 - **Goal:** Pick the top N of each group.
@@ -2842,7 +2842,7 @@ ORDER BY row_number;
 **Task and scaffold** (`exercises/stage8/top_two_per_city.sql`, same text in `originals/stage8/top_two_per_city.sql`)
 
 ```sql
--- Exercise: Two dearest listings per city
+-- Exercise: The two most expensive listings per city
 --
 -- The home page shows two premium listings for each city.
 --
@@ -3401,7 +3401,7 @@ First rows (id, listing_id): (164, 19); (165, 6); (166, 3). The order is not par
 **Verifier**
 
 - `query_result`: same column names and the same 34 rows as the solution, in any order.
-- `plan_matches`: pattern `created_at >= '2020-04-01`. Message: "Right rows, but the scan has no range on created_at yet. Compare created_at with two dates."
+- `plan_matches`: pattern `created_at >= '2020-04-01[^)]*\) AND \(created_at <`. DuckDB always prints the lower bound first. Message: "Right rows, but not a plain range on created_at yet. Compare created_at itself, with >= the first day and < the first day of the next month."
 - Untouched scaffold fails: the rows are right, so `query_result` passes, but `plan_matches` fails: the scan's filter is the `strftime` test.
 - Also fails (tested): BETWEEN loses April 30.
 
@@ -3413,6 +3413,12 @@ First rows (id, listing_id): (164, 19); (165, 6); (166, 3). The order is not par
 
   ```sql
   SELECT id, listing_id FROM bookings WHERE left(CAST(created_at AS VARCHAR), 7) = '2020-04';
+  ```
+
+- Also fails (tested): a lower bound, but the text function still does the rest.
+
+  ```sql
+  SELECT id, listing_id FROM bookings WHERE created_at >= '2020-04-01' AND strftime(created_at, '%Y-%m') = '2020-04';
   ```
 
 **Hints**
@@ -3483,6 +3489,7 @@ First rows (city, bookings, paid_revenue, revenue_rank): (Da Nang, 42, 8357.80, 
 **Verifier**
 
 - `query_result`, `ordered: true`: same column names and the same 8 rows as the solution, in the same order.
+- `sql_matches`: pattern `\brank\s*\(`. Message: "Right numbers. Now rank the cities with RANK(), as the task asks." The only tie is in last place, so the rows alone cannot tell RANK from DENSE_RANK.
 - Untouched scaffold fails: it holds only comments, so there is no statement to run.
 - Also fails (tested): payments joined directly: fan-out.
 
@@ -3494,6 +3501,12 @@ First rows (city, bookings, paid_revenue, revenue_rank): (Da Nang, 42, 8357.80, 
 
   ```sql
   WITH y AS (SELECT booking_id, SUM(amount) AS paid FROM payments WHERE status='paid' GROUP BY 1), x AS (SELECT c.name AS city, COUNT(b.id) AS bookings, COALESCE(SUM(y.paid),0) AS paid_revenue FROM cities c JOIN listings l ON l.city_id=c.id JOIN bookings b ON b.listing_id=l.id AND b.status<>'cancelled' LEFT JOIN y ON y.booking_id=b.id GROUP BY c.name) SELECT *, RANK() OVER (ORDER BY paid_revenue DESC) AS revenue_rank FROM x ORDER BY revenue_rank, city;
+  ```
+
+- Also fails (tested): DENSE_RANK in place of RANK.
+
+  ```sql
+  WITH y AS (SELECT booking_id, SUM(amount) AS paid FROM payments WHERE status='paid' GROUP BY 1), x AS (SELECT c.name AS city, COUNT(b.id) AS bookings, COALESCE(SUM(y.paid),0) AS paid_revenue FROM cities c LEFT JOIN listings l ON l.city_id=c.id LEFT JOIN bookings b ON b.listing_id=l.id AND b.status<>'cancelled' LEFT JOIN y ON y.booking_id=b.id GROUP BY c.name) SELECT *, DENSE_RANK() OVER (ORDER BY paid_revenue DESC) AS revenue_rank FROM x ORDER BY revenue_rank, city;
   ```
 
 **Hints**

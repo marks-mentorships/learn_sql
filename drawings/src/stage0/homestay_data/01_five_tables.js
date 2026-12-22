@@ -24,6 +24,6 @@ arrow([[1228,B('listing_id')],[1340,B('listing_id')-40],[1452,L('id')]]);
 arrow([[1896,L('city_id')],[1950,L('city_id')+200],[1955,800],[1898,C('id')]]);
 // payments.booking_id -> bookings.id
 arrow([[538,P('booking_id')],[660,P('booking_id')-120],[672,420],[690,230],[752,B('id')]]);
-text('each arrow starts at a column that holds',1070,880,38,'middle',BLUE);
-text('the id of a row in another table',1070,932,38,'middle',BLUE);
+text('each arrow starts at a column that holds',1040,880,38,'middle',BLUE);
+text('the id of a row in another table',1040,932,38,'middle',BLUE);
 signature();

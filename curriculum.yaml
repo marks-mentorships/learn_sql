@@ -313,7 +313,7 @@ stages:
         file: lessons/stage5/subqueries.html
 
       - id: above_average
-        title: "Dearer than average"
+        title: "Above the average price"
         type: exercise
         lesson:   lessons/stage5/subqueries.html
         exercise: exercises/stage5/above_average.sql
@@ -503,7 +503,7 @@ stages:
         file: lessons/stage8/ranking.html
 
       - id: top_two_per_city
-        title: "Two dearest listings per city"
+        title: "The two most expensive listings per city"
         type: exercise
         lesson:   lessons/stage8/ranking.html
         exercise: exercises/stage8/top_two_per_city.sql
@@ -612,8 +612,8 @@ stages:
             - type: query_result
               expected: solutions/stage9/range_filter.sql
             - type: plan_matches
-              pattern: 'created_at >= ''2020-04-01'
-              message: "Right rows, but the scan has no range on created_at yet. Compare created_at with two dates."
+              pattern: 'created_at >= ''2020-04-01[^)]*\) AND \(created_at <'
+              message: "Right rows, but not a plain range on created_at yet. Compare created_at itself, with >= the first day and < the first day of the next month."
 
       - id: city_report
         title: "The founder's report"
@@ -628,6 +628,9 @@ stages:
             - type: query_result
               expected: solutions/stage9/city_report.sql
               ordered: true
+            - type: sql_matches
+              pattern: '\brank\s*\('
+              message: "Right numbers. Now rank the cities with RANK(), as the task asks."
 
       - id: next_steps
         title: "Where to go next"

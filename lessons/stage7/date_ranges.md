@@ -63,6 +63,7 @@ ORDER BY id;
 ## Common mistakes
 
 - Using `BETWEEN` on a timestamp column. The last day is cut off at its first moment.
+- Ending the `BETWEEN` at `'2020-02-01'`. It also takes a booking made at exactly midnight on February 1. Our data has none, so the result looks right today and can be wrong tomorrow.
 - Filtering January with `strftime(created_at, '%m') = '01'`. It matches January of every year. Our data has only one January, so you would not notice until the next one arrives. `strftime` is also not available in Postgres or Snowflake.
 - Subtracting a timestamp from a date, as in `check_in - created_at`. For booking 84 the result is `27 days 09:31:00`, not 28 days. Cast `created_at` to a date first.
 

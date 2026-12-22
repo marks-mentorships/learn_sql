@@ -82,7 +82,7 @@ The real counts are 183 rows from `bookings` and 22 from `listings` into the joi
 - **Row Groups Scanned** says how many blocks of the table were read. DuckDB stores a table in blocks of rows called row groups. `bookings` is small, so it has one.
 - **Dynamic Filters** are filters DuckDB adds while the query runs. You can ignore them for now.
 
-Your times, and the lines that draw the tree, can look a little different.
+Your times, the `Data Read` number and the lines that draw the tree can look a little different.
 
 ## The steps to know
 

@@ -101,7 +101,7 @@ questions:
   - id: stage9_08
     difficulty: hard
     type: multiple_choice
-    prompt: "A report needs every city with its paid money, 0 for cities without any, and a rank. A booking can have several payments. Which plan is right?"
+    prompt: "A report needs every city with its number of bookings, its paid money (0 for cities without any) and a rank. A booking can have several payments. Which plan is right?"
     options:
       a: "Join all tables with `JOIN`, then `SUM` and sort by the total"
       b: "`LEFT JOIN` the payments directly, then use `DISTINCT` to remove the repeated rows"
@@ -109,5 +109,5 @@ questions:
       d: "Use `RANK()` on `payments` and keep rank 1"
     answer: c
     explanation: |
-      The CTE stops fan-out, the `LEFT JOIN`s keep cities with nothing, and the window function ranks the totals without removing rows.
+      The CTE stops the fan-out that would count bookings twice, the `LEFT JOIN`s keep cities with nothing, and the window function ranks the totals without removing rows.
     related_item: city_report

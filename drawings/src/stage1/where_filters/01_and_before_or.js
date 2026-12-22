@@ -1,7 +1,7 @@
 // size: 2000x1200
 // out: images/stage1/where_filters/01_and_before_or.png
 // Reader gets: without parentheses the Hanoi listings never meet the price test.
-const box=(x,y,w,h,a,b)=>{rect(x,y,w,h);text(a,x+w/2,y+55,38);text(b,x+w/2,y+110,40);};
+const box=(x,y,w,h,a,b)=>{rect(x,y,w,h);text(a,x+w/2,y+55,38);text(b,x+w/2,y+110,36);};
 line(1000,60,1000,1120,{stroke:GREY,strokeWidth:2});
 [[0,'without parentheses'],[1000,'with parentheses']].forEach(([o,t],i)=>{
   text(t,o+500,70,54);

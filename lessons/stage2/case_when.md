@@ -1,6 +1,6 @@
 # CASE: turn values into labels
 
-Linh does not want to read every price. She wants to see which listings are cheap and which are dear. `CASE` turns a value into a label.
+Linh does not want to read every price. She wants to see which listings are cheap and which are expensive. `CASE` turns a value into a label.
 
 ## One value for each row
 

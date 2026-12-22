@@ -1,6 +1,6 @@
 # SELECT, ORDER BY and LIMIT
 
-Linh asks: "What do our places cost per week, and which are the dearest?" You answer with one **query**: a statement that returns rows. In this lesson you choose columns, compute new ones, sort the rows and keep the first few.
+Linh asks: "What do our places cost per week, and which are the most expensive?" You answer with one **query**: a statement that returns rows. In this lesson you choose columns, compute new ones, sort the rows and keep the first few.
 
 Run the examples in your second tab: `duckdb -readonly homestay.duckdb`.
 
@@ -137,7 +137,7 @@ ORDER BY price_per_night DESC, id
 
 ## Worked example
 
-The three dearest listings, with the weekly price:
+The three most expensive listings, with the weekly price:
 
 ```sql
 SELECT title, price_per_night, price_per_night * 7 AS week_price

@@ -15,15 +15,15 @@ An **aggregate** is a function that turns many rows into one value. You will use
 | `MAX` | what is the largest? |
 
 ```sql
-SELECT MIN(price_per_night) AS cheapest,
-       MAX(price_per_night) AS dearest,
+SELECT MIN(price_per_night) AS lowest,
+       MAX(price_per_night) AS highest,
        SUM(max_guests) AS guest_places
 FROM listings;
 ```
 
 ```text
 ┌───────────────┬───────────────┬──────────────┐
-│   cheapest    │    dearest    │ guest_places │
+│    lowest     │    highest    │ guest_places │
 │ decimal(10,2) │ decimal(10,2) │    int128    │
 ├───────────────┼───────────────┼──────────────┤
 │         12.00 │        210.00 │           81 │

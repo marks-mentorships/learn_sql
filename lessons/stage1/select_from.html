@@ -12,7 +12,7 @@ table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8p
 </head>
 <body>
 <h1>SELECT, ORDER BY and LIMIT</h1>
-<p>Linh asks: &ldquo;What do our places cost per week, and which are the dearest?&rdquo; You answer with one <strong>query</strong>: a statement that returns rows. In this lesson you choose columns, compute new ones, sort the rows and keep the first few.</p>
+<p>Linh asks: &ldquo;What do our places cost per week, and which are the most expensive?&rdquo; You answer with one <strong>query</strong>: a statement that returns rows. In this lesson you choose columns, compute new ones, sort the rows and keep the first few.</p>
 <p>Run the examples in your second tab: <code>duckdb -readonly homestay.duckdb</code>.</p>
 <p><img alt="Four steps on the listings table: all columns, only title and price, rows sorted by price with id deciding between two listings at 75.00, and the first five rows kept." src="../../images/stage1/select_from/01_four_steps.png" /></p>
 <h2>Pick columns</h2>
@@ -101,7 +101,7 @@ FROM bookings;
 <h2>LIMIT</h2>
 <p><code>LIMIT n</code> keeps the first <code>n</code> rows, after sorting. It comes last in the query.</p>
 <h2>Worked example</h2>
-<p>The three dearest listings, with the weekly price:</p>
+<p>The three most expensive listings, with the weekly price:</p>
 <pre><code class="language-sql">SELECT title, price_per_night, price_per_night * 7 AS week_price
 FROM listings
 ORDER BY price_per_night DESC, id
