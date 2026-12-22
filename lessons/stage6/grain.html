@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Grain: what is one row?</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Grain: what is one row?</h1>
+<h2>Grain</h2>
+<p><strong>Grain</strong> is the answer to &ldquo;one row per what?&rdquo;.</p>
+<ul>
+<li><code>bookings</code> has one row per booking.</li>
+<li><code>payments</code> has one row per payment try. A booking can have no row, one row or two rows.</li>
+</ul>
+<p>Two rows can mean a deposit and a balance. They can also mean a failed try and then a paid one.</p>
+<p>Ask the question before every join, and again after it.</p>
+<h2>The safe direction</h2>
+<p>Join from <strong>many to one</strong>: take each payment and add its booking. Every payment has one booking, so no payment repeats. The result still has one row per payment, and <code>SUM(p.amount)</code> is right.</p>
+<pre><code class="language-sql">SELECT COUNT(*) AS joined_rows, COUNT(DISTINCT p.id) AS payments
+FROM payments AS p
+JOIN bookings AS b ON b.id = p.booking_id;
+</code></pre>
+<pre><code class="language-text">┌─────────────┬──────────┐
+│ joined_rows │ payments │
+│    int64    │  int64   │
+├─────────────┼──────────┤
+│         321 │      321 │
+└─────────────┴──────────┘
+</code></pre>
+<p>The join adds the booking columns. It keeps all 321 rows of <code>payments</code>.</p>
+<h2>Fan-out</h2>
+<p>Now look at the same join from the side of the booking. This is <strong>one to many</strong>: one booking matches several payments. A <strong>fan-out</strong> is a join that repeats rows this way.</p>
+<p>Booking 36 has 3 guests and two paid rows:</p>
+<pre><code class="language-sql">SELECT b.id, b.guests, p.amount, p.status
+FROM bookings AS b
+JOIN payments AS p ON p.booking_id = b.id
+WHERE b.id = 36
+ORDER BY p.id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────┬───────────────┬─────────┐
+│  id   │ guests │    amount     │ status  │
+│ int32 │ int32  │ decimal(10,2) │ varchar │
+├───────┼────────┼───────────────┼─────────┤
+│    36 │      3 │         33.00 │ paid    │
+│    36 │      3 │         77.00 │ paid    │
+└───────┴────────┴───────────────┴─────────┘
+</code></pre>
+<p>The booking is on two rows, so its guests are too. Add them up:</p>
+<pre><code class="language-sql">SELECT SUM(b.guests) AS guests, SUM(p.amount) AS amount
+FROM bookings AS b
+JOIN payments AS p ON p.booking_id = b.id
+WHERE b.id = 36;
+</code></pre>
+<pre><code class="language-text">┌────────┬───────────────┐
+│ guests │    amount     │
+│ int128 │ decimal(38,2) │
+├────────┼───────────────┤
+│      6 │        110.00 │
+└────────┴───────────────┘
+</code></pre>
+<p><code>amount</code> is right: each payment is there once. <code>guests</code> is wrong: 3 guests became 6. You get no error, only a number that is too high.</p>
+<p>The order in which you write the two tables does not change this. What matters is whose column you add up.</p>
+<p><img alt="Booking 36 joined to its two payments shows 3 guests twice, so the sum is 6. With the payments first collapsed to one row of 110.00, the sum of guests is 3." src="../../images/stage6/grain/01_fan_out.png" /></p>
+<h2>Check it with two counts</h2>
+<p>After a join, count the rows and count the different bookings:</p>
+<pre><code class="language-sql">SELECT COUNT(*) AS joined_rows, COUNT(DISTINCT b.id) AS bookings
+FROM bookings AS b
+JOIN payments AS p ON p.booking_id = b.id;
+</code></pre>
+<pre><code class="language-text">┌─────────────┬──────────┐
+│ joined_rows │ bookings │
+│    int64    │  int64   │
+├─────────────┼──────────┤
+│         321 │      215 │
+└─────────────┴──────────┘
+</code></pre>
+<p>The two numbers differ, so bookings fanned out: 321 rows for 215 bookings. The table has 240 bookings. The inner join dropped those without a payment.</p>
+<h2>The fix: one row per booking first</h2>
+<p>Sum the many side to one row per booking in a CTE. Then join.</p>
+<p>Here is the problem on all bookings. Linh asks for guests and paid money for each booking status:</p>
+<pre><code class="language-sql">SELECT b.status,
+       SUM(b.guests) AS guests,
+       SUM(p.amount) AS paid_amount
+FROM bookings AS b
+LEFT JOIN payments AS p ON p.booking_id = b.id AND p.status = 'paid'
+GROUP BY b.status
+ORDER BY b.status;
+</code></pre>
+<pre><code class="language-text">┌───────────┬────────┬───────────────┐
+│  status   │ guests │  paid_amount  │
+│  varchar  │ int128 │ decimal(38,2) │
+├───────────┼────────┼───────────────┤
+│ cancelled │     86 │          NULL │
+│ completed │    474 │      27336.65 │
+│ confirmed │     59 │       3724.00 │
+└───────────┴────────┴───────────────┘
+</code></pre>
+<p>And the repaired query:</p>
+<pre><code class="language-sql">WITH paid_per_booking AS (
+    SELECT booking_id, SUM(amount) AS paid
+    FROM payments
+    WHERE status = 'paid'
+    GROUP BY booking_id
+)
+SELECT b.status,
+       SUM(b.guests) AS guests,
+       SUM(p.paid) AS paid_amount
+FROM bookings AS b
+LEFT JOIN paid_per_booking AS p ON p.booking_id = b.id
+GROUP BY b.status
+ORDER BY b.status;
+</code></pre>
+<pre><code class="language-text">┌───────────┬────────┬───────────────┐
+│  status   │ guests │  paid_amount  │
+│  varchar  │ int128 │ decimal(38,2) │
+├───────────┼────────┼───────────────┤
+│ cancelled │     86 │          NULL │
+│ completed │    372 │      27336.65 │
+│ confirmed │     44 │       3724.00 │
+└───────────┴────────┴───────────────┘
+</code></pre>
+<ul>
+<li><code>paid_per_booking</code> has one row per booking that has paid money.</li>
+<li>Each booking now matches at most one row, so no booking repeats.</li>
+<li><code>LEFT JOIN</code> keeps the bookings without paid money. An inner join would drop them and their guests.</li>
+<li>Completed bookings had 372 guests, not 474. The money did not change.</li>
+<li>Cancelled bookings have no paid row, so their sum is NULL. <code>COALESCE(SUM(p.paid), 0)</code> shows 0 instead.</li>
+</ul>
+<h2>What does not fix it</h2>
+<p><code>SUM(DISTINCT b.guests)</code> adds each different <strong>value</strong> once. It does not know about bookings.</p>
+<pre><code class="language-sql">SELECT SUM(DISTINCT b.guests) AS guests
+FROM bookings AS b
+JOIN payments AS p ON p.booking_id = b.id;
+</code></pre>
+<pre><code class="language-text">┌────────┐
+│ guests │
+│ int128 │
+├────────┤
+│     21 │
+└────────┘
+</code></pre>
+<p>The column only holds the values 1 to 6, and 1 + 2 + 3 + 4 + 5 + 6 = 21. All other bookings are lost.</p>
+<p><code>COUNT(DISTINCT b.id)</code> is different. An id names one booking, so counting different ids is correct.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li><strong>Adding <code>DISTINCT</code> until the number looks right.</strong> Fix the grain instead.</li>
+<li><strong>Trusting a query because it ran.</strong> Compare the two counts after a join.</li>
+<li><strong>Joining two different one-to-many tables in one step.</strong> Each one multiplies the other. A city has many listings and many users, so joining both gives every pair:</li>
+</ul>
+<pre><code class="language-sql">SELECT COUNT(*) AS joined_rows,
+       COUNT(DISTINCT l.id) AS listings,
+       COUNT(DISTINCT u.id) AS users
+FROM cities AS c
+JOIN listings AS l ON l.city_id = c.id
+JOIN users AS u ON u.home_city = c.name
+WHERE c.name = 'Hanoi';
+</code></pre>
+<pre><code class="language-text">┌─────────────┬──────────┬───────┐
+│ joined_rows │ listings │ users │
+│    int64    │  int64   │ int64 │
+├─────────────┼──────────┼───────┤
+│          40 │        5 │     8 │
+└─────────────┴──────────┴───────┘
+</code></pre>
+<p>Hanoi has 5 listings and 8 users, which makes 40 rows. Count each in its own CTE, then join the counts.</p>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

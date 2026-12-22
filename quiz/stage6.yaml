@@ -1,0 +1,113 @@
+topic: stage6
+questions:
+  - id: stage6_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What is the grain of the `payments` table?"
+    options:
+      a: "One row for each payment try"
+      b: "One row for each booking made"
+      c: "One row for each paying guest"
+      d: "One row for each successful payment"
+    answer: a
+    explanation: |
+      Grain is what one row stands for. A row in `payments` is one try, whether it was paid, failed, pending or refunded. One booking can have two.
+    related_item: grain
+
+  - id: stage6_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You join `bookings` and `payments` on the booking id. Which sum can be too high because of repeated rows?"
+    options:
+      a: "`SUM(p.amount)`, a column of `payments`"
+      b: "`SUM(b.guests)`, a column of `bookings`"
+      c: "Both sums, because every row is repeated"
+      d: "Neither sum, because the join is on an id"
+    answer: b
+    explanation: |
+      One booking matches several payments, so booking columns repeat. Each payment still appears once, so the sum of amounts is right.
+    related_item: grain
+
+  - id: stage6_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "After a join, `COUNT(*)` returns 321 and `COUNT(DISTINCT b.id)` returns 215. What does this tell you?"
+    options:
+      a: "106 bookings were lost in the join"
+      b: "215 payments have no booking at all"
+      c: "Some bookings are on more than one row"
+      d: "The join condition uses the wrong column"
+    answer: c
+    explanation: |
+      There are more rows than different bookings, so some bookings repeat. A sum of a booking column over these rows is too high.
+    related_item: split_payments
+
+  - id: stage6_04
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A fan-out makes `SUM(b.guests)` too high. What does the database report?"
+    options:
+      a: "An error that names the repeated rows"
+      b: "A warning printed below the result"
+      c: "NULL in place of the wrong sum"
+      d: "Nothing, it returns the number"
+    answer: d
+    explanation: |
+      The query is valid SQL. The database adds up the rows it was given. You have to check the grain yourself.
+    related_item: fix_fan_out
+
+  - id: stage6_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Three bookings have 2, 2 and 3 guests. What does `SUM(DISTINCT guests)` return for them?"
+    options:
+      a: "5"
+      b: "7"
+      c: "3"
+      d: "2"
+    answer: a
+    explanation: |
+      It adds each different value once: 2 + 3 = 5. The true total is 7. Equal values that belong to different bookings are dropped, so it cannot repair a fan-out.
+    related_item: fix_fan_out
+
+  - id: stage6_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You need guests and paid money per listing. Bookings can have two paid rows. What do you do?"
+    options:
+      a: "Add `DISTINCT` after `SELECT` in the outer query"
+      b: "Sum payments per booking in a CTE, then join"
+      c: "Divide the sum of guests by two after the join"
+      d: "Write `payments` before `bookings` in the join"
+    answer: b
+    explanation: |
+      The CTE has one row per booking, so the join repeats nothing. The order of the tables does not matter, and only some bookings have two rows.
+    related_item: fix_fan_out
+
+  - id: stage6_07
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A booking has a paid row of 39.00 and a pending row of 91.00. Hoa counts paid money. Bao counts paid and pending. What do they report for it?"
+    options:
+      a: "Hoa 130.00 and Bao 130.00"
+      b: "Hoa 91.00 and Bao 130.00"
+      c: "Hoa 39.00 and Bao 130.00"
+      d: "Hoa 39.00 and Bao 91.00"
+    answer: c
+    explanation: |
+      Hoa adds only the paid 39.00. Bao adds 39.00 and 91.00. Both are right for their definition, so name each column after its definition.
+    related_item: revenue_two_ways
+
+  - id: stage6_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A city has 5 listings and 8 users. You join `cities` to `listings` and to `users` in one query. How many rows does this city give?"
+    options:
+      a: "13"
+      b: "8"
+      c: "5"
+      d: "40"
+    answer: d
+    explanation: |
+      Each listing is paired with each user: 5 times 8 is 40. Count each one in its own CTE first.
+    related_item: grain
