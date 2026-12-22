@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>COUNT, SUM and AVG</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>COUNT, SUM and AVG</h1>
+<h2>Many rows into one value</h2>
+<p>So far every query gave you rows from a table. Linh now asks &ldquo;how many?&rdquo; and &ldquo;how much?&rdquo;.</p>
+<p>An <strong>aggregate</strong> is a function that turns many rows into one value. You will use five:</p>
+<table>
+<thead>
+<tr>
+<th>Aggregate</th>
+<th>Answers</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT</code></td>
+<td>how many?</td>
+</tr>
+<tr>
+<td><code>SUM</code></td>
+<td>what is the total?</td>
+</tr>
+<tr>
+<td><code>AVG</code></td>
+<td>what is the average?</td>
+</tr>
+<tr>
+<td><code>MIN</code></td>
+<td>what is the smallest?</td>
+</tr>
+<tr>
+<td><code>MAX</code></td>
+<td>what is the largest?</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sql">SELECT MIN(price_per_night) AS cheapest,
+       MAX(price_per_night) AS dearest,
+       SUM(max_guests) AS beds
+FROM listings;
+</code></pre>
+<pre><code class="language-text">┌───────────────┬───────────────┬────────┐
+│   cheapest    │    dearest    │  beds  │
+│ decimal(10,2) │ decimal(10,2) │ int128 │
+├───────────────┼───────────────┼────────┤
+│         12.00 │        210.00 │     81 │
+└───────────────┴───────────────┴────────┘
+</code></pre>
+<p>24 rows went in. One row came out.</p>
+<h2>Three counts</h2>
+<p><code>COUNT</code> has three forms. They answer three different questions.</p>
+<table>
+<thead>
+<tr>
+<th>Form</th>
+<th>Counts</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>COUNT(*)</code></td>
+<td>rows</td>
+</tr>
+<tr>
+<td><code>COUNT(column)</code></td>
+<td>rows where the column is not NULL</td>
+</tr>
+<tr>
+<td><code>COUNT(DISTINCT column)</code></td>
+<td>different values in the column, NULL not included</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-sql">SELECT COUNT(*) AS users,
+       COUNT(email) AS with_email,
+       COUNT(DISTINCT home_city) AS cities
+FROM users;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────────┬────────┐
+│ users │ with_email │ cities │
+│ int64 │   int64    │ int64  │
+├───────┼────────────┼────────┤
+│    40 │         34 │      7 │
+└───────┴────────────┴────────┘
+</code></pre>
+<ul>
+<li><code>users</code>: the table has 40 rows.</li>
+<li><code>with_email</code>: 34 of them have an email. The other 6 are NULL and are skipped.</li>
+<li><code>cities</code>: the users name 7 different home cities. A city that many users share counts once. An unknown city (NULL) does not count at all.</li>
+</ul>
+<h2>AVG skips NULL</h2>
+<p>A booking&rsquo;s <code>rating</code> is NULL when the guest gave none. Take six bookings:</p>
+<pre><code class="language-sql">SELECT id, rating
+FROM bookings
+WHERE id BETWEEN 99 AND 104
+ORDER BY id;
+</code></pre>
+<pre><code class="language-text">┌───────┬────────┐
+│  id   │ rating │
+│ int32 │ int32  │
+├───────┼────────┤
+│    99 │      4 │
+│   100 │      5 │
+│   101 │      1 │
+│   102 │      5 │
+│   103 │   NULL │
+│   104 │   NULL │
+└───────┴────────┘
+</code></pre>
+<p><img alt="Six bookings with ratings 4, 5, 1, 5, NULL, NULL. COUNT(*) covers all six rows and is 6. COUNT(rating) covers the four numbers and is 4. AVG is 15 divided by 4, which is 3.75." src="../../images/stage3/aggregates/01_three_counts.png" /></p>
+<pre><code class="language-sql">SELECT COUNT(*) AS bookings,
+       COUNT(rating) AS rated,
+       SUM(rating) AS total,
+       AVG(rating) AS average
+FROM bookings
+WHERE id BETWEEN 99 AND 104;
+</code></pre>
+<pre><code class="language-text">┌──────────┬───────┬────────┬─────────┐
+│ bookings │ rated │ total  │ average │
+│  int64   │ int64 │ int128 │ double  │
+├──────────┼───────┼────────┼─────────┤
+│        6 │     4 │     15 │    3.75 │
+└──────────┴───────┴────────┴─────────┘
+</code></pre>
+<p><code>AVG</code> divides by the number of ratings (4), not by the number of bookings (6): 15 / 4 = 3.75. A missing rating is not a zero.</p>
+<h2>When there are no rows</h2>
+<p>Hai Phong is city 7. It has no listings. Ask for totals anyway:</p>
+<pre><code class="language-sql">SELECT COUNT(*) AS listings,
+       SUM(max_guests) AS beds
+FROM listings
+WHERE city_id = 7;
+</code></pre>
+<pre><code class="language-text">┌──────────┬────────┐
+│ listings │  beds  │
+│  int64   │ int128 │
+├──────────┼────────┤
+│        0 │   NULL │
+└──────────┴────────┘
+</code></pre>
+<p>You still get one row. <code>COUNT</code> of nothing is 0. <code>SUM</code> of nothing is NULL, and so are <code>AVG</code>, <code>MIN</code> and <code>MAX</code>.</p>
+<p>If a report needs 0 there, use <code>COALESCE(SUM(max_guests), 0)</code>.</p>
+<h2>ROUND</h2>
+<p><code>ROUND(x, 2)</code> keeps two decimals.</p>
+<pre><code class="language-sql">SELECT AVG(price_per_night) AS average,
+       ROUND(AVG(price_per_night), 2) AS rounded
+FROM listings;
+</code></pre>
+<pre><code class="language-text">┌────────────────────┬─────────┐
+│      average       │ rounded │
+│       double       │ double  │
+├────────────────────┼─────────┤
+│ 58.270833333333336 │   58.27 │
+└────────────────────┴─────────┘
+</code></pre>
+<p>Round at the end, around the finished number. If you round first and then add or divide, the small errors add up.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Reading <code>COUNT(column)</code> as the number of rows. It skips NULL. Use <code>COUNT(*)</code> for rows.</li>
+<li>Expecting <code>COUNT(DISTINCT column)</code> to count NULL as a value. It does not.</li>
+<li>Writing <code>AVG(COALESCE(rating, 0))</code>. That turns &ldquo;no rating&rdquo; into a rating of 0 and pulls the average down.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

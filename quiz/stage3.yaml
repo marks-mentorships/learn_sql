@@ -1,0 +1,113 @@
+topic: stage3
+questions:
+  - id: stage3_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "`users` has 40 rows. In 6 of them `email` is NULL. What does `SELECT COUNT(email) FROM users;` return?"
+    options:
+      a: "34"
+      b: "40"
+      c: "6"
+      d: "NULL"
+    answer: a
+    explanation: |
+      `COUNT(column)` counts the rows where the column is not NULL: 40 minus 6 is 34. `COUNT(*)` would return 40.
+    related_item: count_ratings
+
+  - id: stage3_02
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A column holds four values: 5, NULL, 3, NULL. What is `AVG` of it?"
+    options:
+      a: "2"
+      b: "4"
+      c: "8"
+      d: "NULL"
+    answer: b
+    explanation: |
+      `AVG` skips NULL, so it is (5 + 3) / 2 = 4. You would get 2 only if the NULLs were first turned into 0.
+    related_item: aggregates
+
+  - id: stage3_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "You want the guests with at least 9 completed bookings. Where do the two conditions go?"
+    options:
+      a: "Both conditions in `WHERE`, joined with `AND`"
+      b: "Status in `HAVING`, the count in `WHERE`"
+      c: "Status in `WHERE`, the count in `HAVING`"
+      d: "Both conditions in `HAVING`, joined with `AND`"
+    answer: c
+    explanation: |
+      The status belongs to one booking, so `WHERE` filters it before grouping. The count belongs to a group, so it goes in `HAVING`. `WHERE` cannot contain `COUNT(*)`.
+    related_item: busy_guests
+
+  - id: stage3_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A query ends with `FROM bookings GROUP BY status`. Which `SELECT` list fails?"
+    options:
+      a: "`status, COUNT(*)`"
+      b: "`status, MAX(user_id)`"
+      c: "`COUNT(DISTINCT user_id)`"
+      d: "`status, user_id`"
+    answer: d
+    explanation: |
+      Each selected column must be in `GROUP BY` or inside an aggregate. A status group holds many users, so a bare `user_id` is an error.
+    related_item: group_by
+
+  - id: stage3_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "`home_city` holds: Hue, Hue, NULL, Hanoi. What is `COUNT(DISTINCT home_city)`?"
+    options:
+      a: "2"
+      b: "3"
+      c: "4"
+      d: "1"
+    answer: a
+    explanation: |
+      The different values are Hue and Hanoi. Hue counts once and NULL is not counted.
+    related_item: count_ratings
+
+  - id: stage3_06
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A group has 30 bookings and 12 are cancelled. What does `COUNT(CASE WHEN status = 'cancelled' THEN 1 ELSE 0 END)` return?"
+    options:
+      a: "12"
+      b: "30"
+      c: "18"
+      d: "42"
+    answer: b
+    explanation: |
+      `COUNT` counts every value that is not NULL, and 0 is not NULL. So all 30 rows count. Use `SUM` with the same `CASE` to get 12.
+    related_item: cancel_rate
+
+  - id: stage3_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In which order do these steps of a query logically run?"
+    options:
+      a: "SELECT, WHERE, GROUP BY, HAVING"
+      b: "GROUP BY, WHERE, HAVING, SELECT"
+      c: "WHERE, GROUP BY, HAVING, SELECT"
+      d: "WHERE, HAVING, GROUP BY, SELECT"
+    answer: c
+    explanation: |
+      Rows are filtered, then grouped, then the groups are filtered, then the columns are computed.
+    related_item: group_by
+
+  - id: stage3_08
+    difficulty: medium
+    type: multiple_choice
+    prompt: "No row matches the `WHERE`. What do `COUNT(*)` and `SUM(max_guests)` return, without a `GROUP BY`?"
+    options:
+      a: "0 and 0"
+      b: "NULL and 0"
+      c: "No rows at all"
+      d: "0 and NULL"
+    answer: d
+    explanation: |
+      You still get one row. A count of nothing is 0. A sum of nothing is NULL; `COALESCE` can turn it into 0.
+    related_item: aggregates

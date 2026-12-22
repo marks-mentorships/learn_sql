@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>GROUP BY and HAVING</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>GROUP BY and HAVING</h1>
+<h2>One pile per value</h2>
+<p>An aggregate gives one value for all the rows. Linh wants one value per city, per status, per guest.</p>
+<p><code>GROUP BY status</code> sorts the rows into one pile per status. Each aggregate then runs once per pile, and each pile becomes one row of the result. Each pile is a <strong>group</strong>.</p>
+<p><img alt="Ten bookings, 205 to 214. WHERE guests &gt;= 2 stops three of them. GROUP BY status sorts the other seven into piles: completed 4, confirmed 2, cancelled 1. HAVING COUNT(*) &gt;= 2 stops the cancelled pile. The result has two rows." src="../../images/stage3/group_by/01_piles.png" /></p>
+<p>Here is the picture as a query:</p>
+<pre><code class="language-sql">SELECT status, COUNT(*) AS bookings
+FROM bookings
+WHERE id BETWEEN 205 AND 214
+  AND guests &gt;= 2
+GROUP BY status
+HAVING COUNT(*) &gt;= 2
+ORDER BY status;
+</code></pre>
+<pre><code class="language-text">┌───────────┬──────────┐
+│  status   │ bookings │
+│  varchar  │  int64   │
+├───────────┼──────────┤
+│ completed │        4 │
+│ confirmed │        2 │
+└───────────┴──────────┘
+</code></pre>
+<h2>The rule</h2>
+<p>Every column in <code>SELECT</code> must be in <code>GROUP BY</code> or inside an aggregate.</p>
+<p>A pile holds many users, so this query has no single <code>user_id</code> to show for it:</p>
+<pre><code class="language-sql">SELECT user_id, status, COUNT(*)
+FROM bookings
+GROUP BY status;
+</code></pre>
+<pre><code class="language-text">Binder Error: column &quot;user_id&quot; must appear in the GROUP BY clause or must be part of an aggregate function.
+Either add it to the GROUP BY list, or use ANY_VALUE(&quot;user_id&quot;) if the exact value of &quot;user_id&quot; is not important.
+
+LINE 1: SELECT user_id, status, COUNT(*)
+               ^^^^^^^
+</code></pre>
+<p>DuckDB suggests <code>ANY_VALUE</code>, which picks one value from the pile. That hides the problem. Usually you want the column in <code>GROUP BY</code>, or you do not want the column.</p>
+<h2>WHERE and HAVING</h2>
+<p><code>WHERE</code> filters rows, before they are grouped. <code>HAVING</code> filters groups, after.</p>
+<p>A count exists only when the groups do. So it cannot go in <code>WHERE</code>:</p>
+<pre><code class="language-sql">SELECT status
+FROM bookings
+WHERE COUNT(*) &gt; 5
+GROUP BY status;
+</code></pre>
+<pre><code class="language-text">Binder Error: WHERE clause cannot contain aggregates!
+
+LINE 3: WHERE COUNT(*) &gt; 5
+              ^^^^^^^^
+</code></pre>
+<p>One query often needs both. Which cities have at least 4 active listings?</p>
+<pre><code class="language-sql">SELECT city_id,
+       COUNT(*) AS listings,
+       MAX(price_per_night) AS top_price
+FROM listings
+WHERE is_active
+GROUP BY city_id
+HAVING COUNT(*) &gt;= 4
+ORDER BY city_id;
+</code></pre>
+<pre><code class="language-text">┌─────────┬──────────┬───────────────┐
+│ city_id │ listings │   top_price   │
+│  int32  │  int64   │ decimal(10,2) │
+├─────────┼──────────┼───────────────┤
+│       1 │        4 │         88.00 │
+│       2 │        4 │         75.00 │
+│       3 │        5 │        210.00 │
+└─────────┴──────────┴───────────────┘
+</code></pre>
+<ul>
+<li><code>WHERE is_active</code> drops inactive listings, one row at a time.</li>
+<li><code>GROUP BY city_id</code> makes one pile per city.</li>
+<li><code>HAVING COUNT(*) &gt;= 4</code> drops the cities with fewer than 4.</li>
+</ul>
+<h2>Count only some rows</h2>
+<p>How many listings in each city take 6 guests or more, out of how many? A <code>WHERE max_guests &gt;= 6</code> would remove the other listings, and the total would be lost.</p>
+<p>Use <code>CASE</code> inside <code>SUM</code>. It gives 1 for a row you want to count and 0 for any other row:</p>
+<pre><code class="language-sql">SELECT city_id,
+       COUNT(*) AS listings,
+       SUM(CASE WHEN max_guests &gt;= 6 THEN 1 ELSE 0 END) AS large
+FROM listings
+GROUP BY city_id
+ORDER BY city_id;
+</code></pre>
+<pre><code class="language-text">┌─────────┬──────────┬────────┐
+│ city_id │ listings │ large  │
+│  int32  │  int64   │ int128 │
+├─────────┼──────────┼────────┤
+│       1 │        5 │      1 │
+│       2 │        4 │      0 │
+│       3 │        5 │      2 │
+│       4 │        4 │      0 │
+│       5 │        3 │      1 │
+│       6 │        3 │      0 │
+└─────────┴──────────┴────────┘
+</code></pre>
+<p>Every row stays in its pile. Only the <code>SUM</code> is picky.</p>
+<h2>The order SQL works in</h2>
+<p>You write <code>SELECT</code> first, but it is not the first step. A query gives the same result as if these steps ran in this order:</p>
+<ol>
+<li><code>FROM</code>: take the table.</li>
+<li><code>WHERE</code>: filter rows.</li>
+<li><code>GROUP BY</code>: make the groups.</li>
+<li><code>HAVING</code>: filter groups.</li>
+<li><code>SELECT</code>: compute the columns.</li>
+<li><code>ORDER BY</code>: sort.</li>
+<li><code>LIMIT</code>: cut.</li>
+</ol>
+<p>This explains why <code>WHERE</code> cannot use <code>COUNT(*)</code>: the groups do not exist yet. The database may do the real work in another order, as long as the result is the same.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Using <code>HAVING</code> for a plain row filter. It can work on a grouped column, but <code>WHERE</code> says what you mean.</li>
+<li>Filtering to cancelled bookings first, then asking for a cancel rate. Every row left is cancelled, so every rate becomes 100.</li>
+<li>Selecting a column that is neither grouped nor inside an aggregate.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>
