@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>OVER and PARTITION BY</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>OVER and PARTITION BY</h1>
+<h2>GROUP BY folds rows. A window function keeps them.</h2>
+<p>Linh wants to see each listing next to a number about its city. <code>GROUP BY city_id</code> cannot do that. It folds all the listings of a city into one row, so the titles are gone.</p>
+<p>A <strong>window function</strong> calculates over a set of rows and writes the answer on each row. No row disappears. You make one by putting <code>OVER</code> after a function such as <code>AVG</code>, <code>MAX</code> or <code>COUNT</code>.</p>
+<p><code>AVG(price_per_night) OVER (PARTITION BY city_id)</code> writes the city&rsquo;s average next to every listing.</p>
+<p><img alt="GROUP BY turns four listings into two city rows, while OVER with PARTITION BY keeps all four rows and adds a city_avg column" src="../../images/stage8/window_basics/01_keep_rows.png" /></p>
+<h2>OVER () looks at the whole result</h2>
+<p>With nothing inside the brackets, the window is every row of the result. Each row gets the same number.</p>
+<pre><code class="language-sql">SELECT title, city_id, price_per_night,
+       ROUND(AVG(price_per_night) OVER (), 2) AS all_avg
+FROM listings
+WHERE city_id IN (5, 6)
+ORDER BY city_id, id;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────┬─────────────────┬─────────┐
+│        title        │ city_id │ price_per_night │ all_avg │
+│       varchar       │  int32  │  decimal(10,2)  │ double  │
+├─────────────────────┼─────────┼─────────────────┼─────────┤
+│ Citadel Guesthouse  │       5 │           33.00 │   54.67 │
+│ Perfume River House │       5 │           58.00 │   54.67 │
+│ Garden Villa Hue    │       5 │           95.00 │   54.67 │
+│ Quiet lake Cabin    │       6 │           47.00 │   54.67 │
+│ Pine Hill Cottage   │       6 │           64.00 │   54.67 │
+│ Flower Garden Room  │       6 │           31.00 │   54.67 │
+└─────────────────────┴─────────┴─────────────────┴─────────┘
+</code></pre>
+<h2>PARTITION BY splits the rows into groups</h2>
+<p><strong><code>PARTITION BY</code></strong> splits the rows into groups. The calculation starts again in each group. Here each listing gets the highest price of its own city.</p>
+<pre><code class="language-sql">SELECT title, city_id, price_per_night,
+       MAX(price_per_night) OVER (PARTITION BY city_id) AS city_max
+FROM listings
+WHERE city_id IN (5, 6)
+ORDER BY city_id, id;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────┬─────────────────┬───────────────┐
+│        title        │ city_id │ price_per_night │   city_max    │
+│       varchar       │  int32  │  decimal(10,2)  │ decimal(10,2) │
+├─────────────────────┼─────────┼─────────────────┼───────────────┤
+│ Citadel Guesthouse  │       5 │           33.00 │         95.00 │
+│ Perfume River House │       5 │           58.00 │         95.00 │
+│ Garden Villa Hue    │       5 │           95.00 │         95.00 │
+│ Quiet lake Cabin    │       6 │           47.00 │         64.00 │
+│ Pine Hill Cottage   │       6 │           64.00 │         64.00 │
+│ Flower Garden Room  │       6 │           31.00 │         64.00 │
+└─────────────────────┴─────────┴─────────────────┴───────────────┘
+</code></pre>
+<ul>
+<li><code>MAX(price_per_night)</code> is the calculation.</li>
+<li><code>OVER (...)</code> turns it into a window function.</li>
+<li><code>PARTITION BY city_id</code> makes one group per city. City 5 has a highest price of 95, city 6 of 64.</li>
+<li>The <code>ORDER BY</code> at the end only sorts the output.</li>
+</ul>
+<h2>When it runs</h2>
+<p>Window functions run after <code>WHERE</code>, <code>GROUP BY</code> and <code>HAVING</code>. This has two effects.</p>
+<p>First, <code>WHERE</code> decides which rows the window sees. The next query keeps only listings above 40 dollars. The averages are the averages of those rows only.</p>
+<pre><code class="language-sql">SELECT title, city_id, price_per_night,
+       ROUND(AVG(price_per_night) OVER (PARTITION BY city_id), 2) AS city_avg
+FROM listings
+WHERE city_id IN (5, 6) AND price_per_night &gt; 40
+ORDER BY city_id, id;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────┬─────────────────┬──────────┐
+│        title        │ city_id │ price_per_night │ city_avg │
+│       varchar       │  int32  │  decimal(10,2)  │  double  │
+├─────────────────────┼─────────┼─────────────────┼──────────┤
+│ Perfume River House │       5 │           58.00 │     76.5 │
+│ Garden Villa Hue    │       5 │           95.00 │     76.5 │
+│ Quiet lake Cabin    │       6 │           47.00 │     55.5 │
+│ Pine Hill Cottage   │       6 │           64.00 │     55.5 │
+└─────────────────────┴─────────┴─────────────────┴──────────┘
+</code></pre>
+<p>Second, a window function cannot stand in <code>WHERE</code>. When <code>WHERE</code> runs, the window has not been calculated yet.</p>
+<pre><code class="language-sql">SELECT title
+FROM listings
+WHERE AVG(price_per_night) OVER () &gt; 40;
+</code></pre>
+<pre><code class="language-text">Binder Error: WHERE clause cannot contain window functions!
+
+LINE 3: WHERE AVG(price_per_night) OVER () &gt; 40;
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+</code></pre>
+<h2>A share of the total</h2>
+<p><code>GROUP BY</code> runs first, so a window can work on the grouped rows. <code>COUNT(*)</code> counts the bookings of one status. <code>SUM(COUNT(*)) OVER ()</code> adds up those counts over all the groups.</p>
+<pre><code class="language-sql">SELECT status,
+       COUNT(*) AS bookings,
+       ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 1) AS share_pct
+FROM bookings
+GROUP BY status
+ORDER BY bookings DESC;
+</code></pre>
+<pre><code class="language-text">┌───────────┬──────────┬───────────┐
+│  status   │ bookings │ share_pct │
+│  varchar  │  int64   │  double   │
+├───────────┼──────────┼───────────┤
+│ completed │      183 │      76.3 │
+│ cancelled │       36 │      15.0 │
+│ confirmed │       21 │       8.8 │
+└───────────┴──────────┴───────────┘
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li>Expecting a window function to remove rows. It only adds a column.</li>
+<li>Filtering first and then wondering why the average changed. The window sees only what <code>WHERE</code> kept.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

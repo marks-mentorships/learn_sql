@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Running totals and LAG</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Running totals and LAG</h1>
+<h2>A running total</h2>
+<p>A <strong>running total</strong> is the sum of everything up to and including the current row. <code>SUM(x) OVER (ORDER BY day)</code> does this. The <code>ORDER BY</code> inside <code>OVER</code> is what makes the total run.</p>
+<p>This query counts new users per month, then adds them up over time.</p>
+<pre><code class="language-sql">WITH monthly AS (
+    SELECT CAST(date_trunc('month', signed_up_on) AS DATE) AS month, COUNT(*) AS signups
+    FROM users
+    GROUP BY 1
+)
+SELECT month, signups,
+       SUM(signups) OVER (ORDER BY month) AS total_so_far,
+       LAG(signups) OVER (ORDER BY month) AS previous
+FROM monthly
+ORDER BY month;
+</code></pre>
+<pre><code class="language-text">┌────────────┬─────────┬──────────────┬──────────┐
+│   month    │ signups │ total_so_far │ previous │
+│    date    │  int64  │    int128    │  int64   │
+├────────────┼─────────┼──────────────┼──────────┤
+│ 2019-10-01 │      22 │           22 │     NULL │
+│ 2019-11-01 │      18 │           40 │       22 │
+└────────────┴─────────┴──────────────┴──────────┘
+</code></pre>
+<h2>Equal rows count together</h2>
+<p>Rows with the same <code>ORDER BY</code> value get the same total. Look at the two Hoi An listings at 38 dollars in <code>same_total</code>.</p>
+<p>The column <code>row_by_row</code> adds <code>ROWS UNBOUNDED PRECEDING</code>, which means &ldquo;every row from the first one to this one&rdquo;. It also orders by <code>id</code>, so the two tied rows have a fixed order.</p>
+<pre><code class="language-sql">SELECT title, price_per_night,
+       SUM(price_per_night) OVER (ORDER BY price_per_night DESC) AS same_total,
+       SUM(price_per_night) OVER (ORDER BY price_per_night DESC, id
+                                  ROWS UNBOUNDED PRECEDING) AS row_by_row
+FROM listings
+WHERE city_id = 4
+ORDER BY price_per_night DESC, id;
+</code></pre>
+<pre><code class="language-text">┌─────────────────────┬─────────────────┬───────────────┬───────────────┐
+│        title        │ price_per_night │  same_total   │  row_by_row   │
+│       varchar       │  decimal(10,2)  │ decimal(38,2) │ decimal(38,2) │
+├─────────────────────┼─────────────────┼───────────────┼───────────────┤
+│ Lantern House       │           55.00 │         55.00 │         55.00 │
+│ Rice Field Homestay │           38.00 │        131.00 │         93.00 │
+│ Tailor Street Room  │           38.00 │        131.00 │        131.00 │
+│ An Bang Tent        │           12.00 │        143.00 │        143.00 │
+└─────────────────────┴─────────────────┴───────────────┴───────────────┘
+</code></pre>
+<p>When you want one total per day, first reduce the table to one row per day. Then there are no ties.</p>
+<h2>LAG and LEAD</h2>
+<p><strong><code>LAG(x)</code></strong> reads the value of <code>x</code> from the row before. <strong><code>LEAD(x)</code></strong> reads it from the row after. <code>OVER (ORDER BY month)</code> says what &ldquo;before&rdquo; means.</p>
+<p>The first row has no row before it, so <code>LAG</code> gives <code>NULL</code>. You can see this in the <code>previous</code> column of the first result. The picture shows the same idea with bookings per month.</p>
+<p><img alt="Six months of booking counts, each with an arrow down to the previous column of the next month, and NULL highlighted in the first row" src="../../images/stage8/running_lag/01_lag.png" /></p>
+<h2>Growth</h2>
+<p>The change in percent is <code>100.0 * (now - previous) / previous</code>. Divide by the old value, not the new one.</p>
+<h2>Two steps</h2>
+<p>First group to one row per month in a CTE. Then apply the window to that result. To use <code>previous</code> in a calculation, give it a name in a second CTE.</p>
+<pre><code class="language-sql">WITH monthly AS (
+    SELECT CAST(date_trunc('month', signed_up_on) AS DATE) AS month, COUNT(*) AS signups
+    FROM users
+    GROUP BY 1
+),
+with_previous AS (
+    SELECT month, signups, LAG(signups) OVER (ORDER BY month) AS previous
+    FROM monthly
+)
+SELECT month, signups, previous,
+       ROUND(100.0 * (signups - previous) / previous, 1) AS change_pct
+FROM with_previous
+ORDER BY month;
+</code></pre>
+<pre><code class="language-text">┌────────────┬─────────┬──────────┬────────────┐
+│   month    │ signups │ previous │ change_pct │
+│    date    │  int64  │  int64   │   double   │
+├────────────┼─────────┼──────────┼────────────┤
+│ 2019-10-01 │      22 │     NULL │       NULL │
+│ 2019-11-01 │      18 │       22 │      -18.2 │
+└────────────┴─────────┴──────────┴────────────┘
+</code></pre>
+<h2>Common mistakes</h2>
+<ul>
+<li>Leaving <code>ORDER BY</code> out of <code>OVER</code>. <code>SUM(signups) OVER ()</code> puts the grand total, 40, on every row.</li>
+<li>Mixing up the two <code>ORDER BY</code>s. The one at the end sorts the output. The one inside <code>OVER</code> sets the order of the calculation. You usually need both.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

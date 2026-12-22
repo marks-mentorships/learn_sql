@@ -1,0 +1,113 @@
+topic: stage8
+questions:
+  - id: stage8_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "Cities 5 and 6 have 3 listings each. How many rows does `SELECT city_id, COUNT(*) OVER (PARTITION BY city_id) FROM listings WHERE city_id IN (5, 6);` return?"
+    options:
+      a: "2 rows, one for each city"
+      b: "1 row with the total count"
+      c: "6 rows, one for each listing"
+      d: "3 rows, one for each listing of the first city"
+    answer: c
+    explanation: |
+      A window function keeps every row. `GROUP BY city_id` would give 2 rows. Here all 6 listings stay, and each shows the count of its city, 3.
+    related_item: window_basics
+
+  - id: stage8_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "City 5 has prices 33, 58 and 95. City 6 has 47, 64 and 31. What does `MAX(price_per_night) OVER (PARTITION BY city_id)` show on the row priced 33?"
+    options:
+      a: "95, the highest price in city 5"
+      b: "33, the price on that same row"
+      c: "64, the highest price in city 6"
+      d: "Nothing, because that row is removed from the result"
+    answer: a
+    explanation: |
+      `PARTITION BY city_id` starts the calculation again in each city. The row priced 33 is in city 5, so it gets the highest price of city 5.
+    related_item: price_vs_city
+
+  - id: stage8_03
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Prices sorted from high to low are 55, 38, 38, 12. What do `RANK` and `DENSE_RANK` give the row priced 12?"
+    options:
+      a: "`RANK` gives 3 and `DENSE_RANK` gives 4"
+      b: "`RANK` gives 4 and `DENSE_RANK` gives 3"
+      c: "`RANK` gives 4 and `DENSE_RANK` gives 4"
+      d: "`RANK` and `DENSE_RANK` both give that row a 3"
+    answer: b
+    explanation: |
+      The two rows at 38 both get 2. `RANK` then skips 3 and gives 4. `DENSE_RANK` skips nothing and gives 3.
+    related_item: ranking
+
+  - id: stage8_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Why does `WHERE ROW_NUMBER() OVER (ORDER BY id) = 1` fail?"
+    options:
+      a: "`ROW_NUMBER` only works together with `PARTITION BY`"
+      b: "`WHERE` can compare text values, but it cannot compare numbers"
+      c: "`ROW_NUMBER` starts counting at 0, so no row equals 1"
+      d: "`WHERE` runs before the window function is calculated"
+    answer: d
+    explanation: |
+      `WHERE` picks the rows that the window will see, so it runs first. Put the numbering in a CTE and filter outside it, or use `QUALIFY`.
+    related_item: top_two_per_city
+
+  - id: stage8_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Bookings 239 and 240 have the same user and the same `created_at`. You number each user's bookings with `ORDER BY created_at DESC` only, and keep number 1. What can go wrong?"
+    options:
+      a: "Both bookings get number 1, so that user appears twice in the result"
+      b: "Which of the two you get is not guaranteed"
+      c: "Neither booking gets a number, so the user disappears"
+      d: "The query stops with an error about the tie"
+    answer: b
+    explanation: |
+      `ROW_NUMBER` gives tied rows different numbers, but nothing says which row is first. Add a tie-breaker: `ORDER BY created_at DESC, id DESC`.
+    related_item: latest_booking
+
+  - id: stage8_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A table has two months: 22 signups in October and 18 in November. What does `SUM(signups) OVER (ORDER BY month)` show for the two rows?"
+    options:
+      a: "22, then 40"
+      b: "40, then 40"
+      c: "22, then 18"
+      d: "A single row holding 40"
+    answer: a
+    explanation: |
+      `ORDER BY` inside `OVER` makes the total run: each row adds everything up to itself. Without it, both rows show 40.
+    related_item: running_revenue
+
+  - id: stage8_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `LAG(bookings) OVER (ORDER BY month)` return on the first month?"
+    options:
+      a: "0"
+      b: "The value of the last month"
+      c: "`NULL`"
+      d: "The value of that same month"
+    answer: c
+    explanation: |
+      The first row has no row before it, so there is no value to read. That is why the change in percent is `NULL` there too.
+    related_item: month_over_month
+
+  - id: stage8_08
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In which of these databases does `QUALIFY` NOT work?"
+    options:
+      a: "DuckDB"
+      b: "Snowflake"
+      c: "BigQuery"
+      d: "Postgres"
+    answer: d
+    explanation: |
+      DuckDB, Snowflake and BigQuery have `QUALIFY`. Postgres does not, so there you number the rows in a CTE and filter outside it.
+    related_item: ranking
