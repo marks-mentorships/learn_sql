@@ -12,8 +12,8 @@ names.forEach((n,i)=>{box(560,130+i*100,560,n);arrow([[370,360],[450,(360+170+i*
 text('no match: the row stays, the right side is NULL',100,1080,42,'start',GREY);
 text('one Sa Pa row:',1560,640,46);
 text('COUNT(*) = 1',1560,760,52);
-line(1370,775,1750,715,{strokeWidth:5});
-line(1370,715,1750,775,{strokeWidth:5});
+line(1785,718,1845,768,{strokeWidth:5});
+line(1785,768,1845,718,{strokeWidth:5});
 highlight(1345,830,430,90);
 text('COUNT(l.id) = 0',1560,892,52,'middle',BLUE);
 signature();
