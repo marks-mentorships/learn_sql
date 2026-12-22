@@ -73,7 +73,7 @@ questions:
   - id: stage2_06
     difficulty: medium
     type: multiple_choice
-    prompt: "`CASE WHEN price < 80 THEN 'standard' WHEN price < 40 THEN 'budget' ELSE 'premium' END`. What does a price of 24 get?"
+    prompt: "`CASE WHEN price_per_night < 80 THEN 'standard' WHEN price_per_night < 40 THEN 'budget' ELSE 'premium' END`. What does a price of 24 get?"
     options:
       a: "`'budget'`"
       b: "`'standard'`"
