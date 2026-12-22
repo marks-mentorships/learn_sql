@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Reading a query plan</title>
+<style>body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;max-width:860px;margin:48px auto;padding:0 24px;color:#1a1a1a;line-height:1.6}
+h1,h2,h3{margin-top:2em}code{background:#f0f0f0;padding:2px 6px;border-radius:4px;font-size:.9em}
+pre{background:#f0f0f0;padding:16px;border-radius:6px;overflow-x:auto;font:14px/1.2 Menlo,Consolas,monospace}pre code{background:none;padding:0;font:inherit}
+img{max-width:100%;border-radius:6px;margin:16px auto;display:block}
+blockquote{border-left:4px solid #ccc;margin:0;padding:4px 16px;color:#555}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #ddd;padding:8px 12px;text-align:left}th{background:#f0f0f0}</style>
+</head>
+<body>
+<h1>Reading a query plan</h1>
+<p>Linh says: &ldquo;This report is slow. Why?&rdquo; You cannot answer by looking at the SQL alone. You need to see what the database does with it. This page shows how.</p>
+<h2>What a plan is</h2>
+<p>A <strong>query plan</strong> is the list of steps the database chose to answer your query. SQL says which rows you want. The plan says how the database gets them.</p>
+<p>You ask for the plan by writing a word in front of the query:</p>
+<ul>
+<li><code>EXPLAIN SELECT ...</code> shows the plan with <strong>estimates</strong>. It does not run the query.</li>
+<li><code>EXPLAIN ANALYZE SELECT ...</code> runs the query and shows the <strong>real row counts</strong>.</li>
+</ul>
+<p>Type either one in the DuckDB shell in your second tab, with the query and a <code>;</code>.</p>
+<h2>Read from the bottom up</h2>
+<p>A plan is a tree of boxes. The data starts in the bottom boxes, which read the tables. It flows up, step by step, to the top box. So read it from the bottom.</p>
+<p><img alt="A plan read from the bottom up: a scan of bookings sends 183 rows and a scan of listings sends 22 rows into a Hash Join, which returns 183 rows" src="../../images/stage9/query_plans/01_plan_bottom_up.png" /></p>
+<h2>Worked example</h2>
+<pre><code class="language-sql">EXPLAIN SELECT b.id, l.title
+FROM bookings AS b
+JOIN listings AS l ON l.id = b.listing_id
+WHERE b.status = 'completed';
+</code></pre>
+<pre><code class="language-text">╭─ Hash Join ───────────────────╮
+│ Join Type: INNER              │
+│ Conditions: listing_id = id   │
+│ ~80 rows                      │
+╰───────────────┬───────────────╯
+                ├──────────────────────────────────╮
+╭─ Seq Scan ────┴───────────────╮  ╭─ Seq Scan ────┴───────────────╮
+│ Table: homestay.main.bookings │  │ Table: homestay.main.listings │
+│ Type: Sequential Scan         │  │ Type: Sequential Scan         │
+│ Projections: listing_id, id   │  │ Projections: id, title        │
+│ Filters: status = 'completed' │  │ Filters: id &lt;= 22             │
+│ ~80 rows                      │  │ ~24 rows                      │
+╰───────────────────────────────╯  ╰───────────────────────────────╯
+</code></pre>
+<p>The two bottom boxes read <code>bookings</code> and <code>listings</code>. Their rows meet in the Hash Join above them, on <code>listing_id = id</code>.</p>
+<p><code>Filters: id &lt;= 22</code> on listings is DuckDB&rsquo;s own idea. No booking has a <code>listing_id</code> above 22, so listings above 22 cannot match.</p>
+<p>A <code>~</code> marks an estimate. <code>~80 rows</code> is a guess. Now run the same query with <code>EXPLAIN ANALYZE</code>:</p>
+<pre><code class="language-text">╭─ Summary ───────────╮
+│ Total Time: 0.0042s │
+│ Data Read: 524.2 kB │
+╰─────────────────────╯
+╭─ Hash Join ─────────────────────╮
+│ Join Type: INNER                │
+│ Conditions: listing_id = id     │
+│ 183 rows                    0µs │
+╰────────────────┰┰───────────────╯
+                 ┃┠──────────────────────────────────╮
+╭─ Table Scan ───┚┖───────────────╮  ╭─ Table Scan ──┴───────────────╮
+│ Table: homestay.main.bookings   │  │ Table: homestay.main.listings │
+│ Type: Sequential Scan           │  │ Type: Sequential Scan         │
+│ Projections: listing_id, id     │  │ Projections: id, title        │
+│ Filters: status = 'completed'   │  │ Filters: id &lt;= 22             │
+│ Dynamic Filters:                │  │ Row Groups Scanned: 1 / 1     │
+│ optional: listing_id IN PRF(id) │  │ 22 rows                   0µs │
+│ Row Groups Scanned: 1 / 1       │  ╰───────────────────────────────╯
+│ 183 rows                    0µs │
+╰─────────────────────────────────╯
+</code></pre>
+<p>The real counts are 183 rows from <code>bookings</code> and 22 from <code>listings</code> into the join, and 183 rows out. The estimate said 80.</p>
+<p><code>EXPLAIN ANALYZE</code> prints a few extra things:</p>
+<ul>
+<li><strong>Summary</strong> is the box at the very top. It is not a step. It reports the whole run. The top step of the plan is the box just below it.</li>
+<li><strong>The number on the right</strong>, such as <code>0µs</code>, is the time spent in that step.</li>
+<li><strong>Row Groups Scanned</strong> says how many blocks of the table were read. DuckDB stores a table in blocks of rows called row groups. <code>bookings</code> is small, so it has one.</li>
+<li><strong>Dynamic Filters</strong> are filters DuckDB adds while the query runs. You can ignore them for now.</li>
+</ul>
+<p>Your times, and the lines that draw the tree, can look a little different.</p>
+<h2>The steps to know</h2>
+<table>
+<thead>
+<tr>
+<th>Step</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>Seq Scan</code> or <code>Table Scan</code></td>
+<td>Reads a table. <code>EXPLAIN</code> says <code>Seq Scan</code>, <code>EXPLAIN ANALYZE</code> says <code>Table Scan</code>.</td>
+</tr>
+<tr>
+<td><code>Hash Join</code></td>
+<td>Joins two inputs. It puts one into a lookup table in memory and looks up each row of the other.</td>
+</tr>
+<tr>
+<td><code>Hash Group By</code></td>
+<td>Makes the groups of a <code>GROUP BY</code>.</td>
+</tr>
+<tr>
+<td><code>Top N</code></td>
+<td>Keeps the first N rows of a sort, from <code>ORDER BY</code> with <code>LIMIT</code>.</td>
+</tr>
+<tr>
+<td><code>Cross Product</code></td>
+<td>Puts every row of one input next to every row of the other.</td>
+</tr>
+</tbody>
+</table>
+<p>You will also see <code>Projection</code> boxes. They pick or compute columns.</p>
+<p>For example, <code>ORDER BY n DESC LIMIT 2</code> shows up as this step:</p>
+<pre><code class="language-text">╭─ Top N ─────────────────────────────────╮
+│ Top: 2                                  │
+│ Order By: n DESC                        │
+│ 2 rows                              0µs │
+╰────────────────────┬────────────────────╯
+</code></pre>
+<h2>Inside a scan</h2>
+<ul>
+<li><strong>Projections</strong> are the columns the scan reads.</li>
+<li><strong>Filters</strong> are the conditions tested while the table is read.</li>
+</ul>
+<p>Fewer columns and earlier filters mean less work. In a warehouse that charges by the amount of data read, they also mean a smaller bill. That is one reason to name your columns and not write <code>SELECT *</code>.</p>
+<h2>Problem 1: Cross Product</h2>
+<p>If you list tables with a comma, <code>FROM a, b</code>, you give no join condition in <code>FROM</code>. You then have to write it in <code>WHERE</code>. If you forget, every row meets every row.</p>
+<pre><code class="language-sql">EXPLAIN ANALYZE SELECT l.title, c.name
+FROM listings AS l, cities AS c;
+</code></pre>
+<pre><code class="language-text">╭─ Summary ───────────╮
+│ Total Time: 0.0027s │
+╰─────────────────────╯
+╭─ Cross Product ───────────────╮
+│ 192 rows                  0µs │
+╰───────────────┬───────────────╯
+                ├─────────────────────────────────╮
+╭─ Table Scan ──┴───────────────╮  ╭─ Table Scan ─┴──────────────╮
+│ Table: homestay.main.listings │  │ Table: homestay.main.cities │
+│ Type: Sequential Scan         │  │ Type: Sequential Scan       │
+│ Projections: title            │  │ Projections: name           │
+│ Row Groups Scanned: 1 / 1     │  │ Row Groups Scanned: 1 / 1   │
+│ 24 rows                   0µs │  │ 8 rows                  0µs │
+╰───────────────────────────────╯  ╰─────────────────────────────╯
+</code></pre>
+<p>24 listings times 8 cities is 192 rows. A Cross Product almost always means a forgotten join condition. Write joins with <code>JOIN ... ON</code>, so each condition sits next to its table.</p>
+<h2>Problem 2: a filter the scan cannot skip with</h2>
+<p>For each block of rows, the database keeps the smallest and largest value of a column. A plain range on <code>created_at</code> lets it skip a whole block that cannot match. A test on text made from the date does not.</p>
+<p>Here are two filters for March 2020. Both return the same 35 bookings.</p>
+<pre><code class="language-sql">EXPLAIN SELECT id FROM bookings
+WHERE strftime(created_at, '%Y-%m') = '2020-03';
+
+EXPLAIN SELECT id FROM bookings
+WHERE created_at &gt;= '2020-03-01' AND created_at &lt; '2020-04-01';
+</code></pre>
+<p>The <code>Filters</code> lines of the two plans:</p>
+<pre><code class="language-text">│ strftime(created_at, '%Y-%m') = '2020-03' │
+
+│ (created_at &gt;= '2020-03-01 00:00:00'::TIMESTAMP) AND (created_at &lt; '2020-04-01 00:00:00'::TIMESTAMP) │
+</code></pre>
+<p>The first must turn every <code>created_at</code> into text before it can test it. The second compares the stored value directly, so it can use the smallest and largest values.</p>
+<p><code>bookings</code> has only one block, so there is nothing to skip here. On a table with many blocks, the difference is large.</p>
+<h2>DuckDB helps you</h2>
+<p>DuckDB rewrites <code>CAST(created_at AS DATE) = ...</code> and <code>date_trunc('month', created_at) = ...</code> into ranges by itself. You can see it in the <code>Filters</code> line. It does not do this for <code>strftime</code>. Not every database rewrites filters like this, so write the range yourself.</p>
+<h2>Size matters</h2>
+<p>Our biggest table has 321 rows. Any query on it finishes almost at once. Times also change from run to run. So compare the <strong>steps</strong> and the <strong>row counts</strong>, not the times.</p>
+<h2>Common mistakes</h2>
+<ul>
+<li>Judging a query by its time on a tiny table.</li>
+<li>Reading the estimates (<code>~80 rows</code>) as facts. Use <code>EXPLAIN ANALYZE</code> for real counts.</li>
+<li>Leaving <code>EXPLAIN</code> in front of your answer in an exercise file. The check then sees a plan, not your rows. Remove it before you press <code>v</code>.</li>
+</ul>
+<p>Press <code>n</code> to move on.</p>
+</body>
+</html>

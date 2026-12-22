@@ -1,0 +1,113 @@
+topic: stage9
+questions:
+  - id: stage9_01
+    difficulty: easy
+    type: multiple_choice
+    prompt: "In which direction do you read a DuckDB query plan to follow the data?"
+    options:
+      a: "From the bottom boxes up to the top"
+      b: "From the top box down to the bottom ones"
+      c: "From the left box across to the right"
+      d: "From the largest box to the smallest one"
+    answer: a
+    explanation: |
+      The bottom boxes scan the tables. Their rows flow up through joins and groups to the top step.
+    related_item: query_plans
+
+  - id: stage9_02
+    difficulty: easy
+    type: multiple_choice
+    prompt: "What does `EXPLAIN ANALYZE` do that plain `EXPLAIN` does not?"
+    options:
+      a: "It rewrites your query into a faster form and saves it"
+      b: "It runs the query and shows the real row counts"
+      c: "It checks the spelling of the query without planning it"
+      d: "It adds indexes to the tables that the query reads"
+    answer: b
+    explanation: |
+      `EXPLAIN` shows the plan with estimates, marked with `~`. `EXPLAIN ANALYZE` runs the query and reports what really happened.
+    related_item: read_plan
+
+  - id: stage9_03
+    difficulty: easy
+    type: multiple_choice
+    prompt: "A plan shows a `Cross Product` that you did not expect. What is the most likely cause?"
+    options:
+      a: "The tables are too small for the database to sort"
+      b: "A column in `SELECT` has the same name in two tables"
+      c: "A join condition is missing"
+      d: "The query has an `ORDER BY` but no `LIMIT`"
+    answer: c
+    explanation: |
+      A Cross Product puts every row next to every row. It almost always means that two tables have no condition that connects them.
+    related_item: cross_product
+
+  - id: stage9_04
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Table `a` has 24 rows and table `b` has 8 rows. How many rows does `SELECT * FROM a, b;` return?"
+    options:
+      a: "320"
+      b: "240"
+      c: "128"
+      d: "192"
+    answer: d
+    explanation: |
+      With no condition, each of the 24 rows meets each of the 8 rows: 24 times 8 is 192.
+    related_item: cross_product
+
+  - id: stage9_05
+    difficulty: medium
+    type: multiple_choice
+    prompt: "A scan box says `Projections: id, listing_id` and `Filters: status = 'confirmed'`. What does it tell you?"
+    options:
+      a: "It reads all columns, then sorts them by `status`"
+      b: "It returns the columns `id` and `listing_id`, and tests `status` while reading"
+      c: "It creates a new table with three columns"
+      d: "It joins `id` to `listing_id` where the two rows both have the `status` value confirmed"
+    answer: b
+    explanation: |
+      Projections are the columns the scan hands on. Filters are conditions tested while the table is read.
+    related_item: query_plans
+
+  - id: stage9_06
+    difficulty: medium
+    type: multiple_choice
+    prompt: "Why is a range on `created_at` better than `strftime(created_at, '%Y-%m') = '2020-04'`?"
+    options:
+      a: "The range can skip blocks of rows using their smallest and largest values"
+      b: "The range returns more rows, so that no booking from April can be missed at all"
+      c: "`strftime` changes the stored dates into text for good"
+      d: "The range sorts the table before it reads it"
+    answer: a
+    explanation: |
+      Both return the same rows. With `strftime`, the database must turn every value into text before it can test it, so it cannot skip blocks by their dates.
+    related_item: range_filter
+
+  - id: stage9_07
+    difficulty: easy
+    type: multiple_choice
+    prompt: "On `bookings`, with 240 rows, query A takes 0.002s and query B takes 0.004s. What can you conclude?"
+    options:
+      a: "B will be twice as slow on any table of any size"
+      b: "Very little: compare the steps and row counts"
+      c: "A reads exactly half as much data as B does"
+      d: "B has a Cross Product somewhere in its plan"
+    answer: b
+    explanation: |
+      On a tiny table, times are almost noise and they change from run to run. The plan steps and row counts tell you more.
+    related_item: query_plans
+
+  - id: stage9_08
+    difficulty: hard
+    type: multiple_choice
+    prompt: "A report needs every city with its paid money, 0 for cities without any, and a rank. A booking can have several payments. Which plan is right?"
+    options:
+      a: "Join all tables with `JOIN`, then `SUM` and sort by the total"
+      b: "`LEFT JOIN` the payments directly, then use `DISTINCT` to remove the repeated rows"
+      c: "Sum payments per booking in a CTE, `LEFT JOIN` from `cities`, then `RANK()`"
+      d: "Use `RANK()` on `payments` and keep rank 1"
+    answer: c
+    explanation: |
+      The CTE stops fan-out, the `LEFT JOIN`s keep cities with nothing, and the window function ranks the totals without removing rows.
+    related_item: city_report
