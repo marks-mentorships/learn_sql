@@ -146,7 +146,7 @@ Other cases:
 
 Use `sql_matches` only when the task names the tool to use (`guest_average` and `city_report`). In all other cases any query with the right result passes.
 
-The code below passes every check listed in this file, on the base classes of `learn_engine` v0.1.1. `tests/test_sql_exercises.py` runs them.
+The code below passes every check listed in this file, on the base classes of `learn_engine` v0.1.2. `tests/test_sql_exercises.py` runs them.
 
 `verifier/sql.py`:
 

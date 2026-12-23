@@ -84,7 +84,7 @@ You build `homestay.duckdb` yourself in Stage 0.
 | `r` | Start over from the first item |
 | `q` | Quit |
 
-A quiz follows each stage. Type the letter of your answer and press Enter. If you press Enter without a letter, the question is skipped and does not count in your score. `sql-learn quiz` asks the questions of every stage again.
+A quiz follows each stage. Type the letter of your answer and press Enter. If you mistype or press Enter without a letter, the question is asked again. Type `s` to skip it: a skipped question does not count in your score. `sql-learn quiz` asks the questions of every stage again, and `sql-learn quiz --stage 2` asks only those of Stage 2.
 
 ## Stages
 
