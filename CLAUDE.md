@@ -1,3 +1,7 @@
+@AGENTS.md
+
+Everything below is the authoring guide: it applies only when a maintainer asks you to change the course itself, not when you help a learner.
+
 # learn_sql: authoring guide
 
 An interactive, rustlings-style CLI course for SQL on local DuckDB (`sql-learn`). It runs on **Mac** (zsh) and on **Windows through WSL** (Ubuntu, bash). Learners have finished [learn_terminal](https://github.com/marks-mentorships/learn_terminal) and know no SQL. Do not teach `cd`, `source` or how to install `uv` again; link back when needed.
