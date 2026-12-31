@@ -1,5 +1,6 @@
 # Course card: Learn SQL
- SQL on a local DuckDB database, for complete beginners. The learner writes one query per `.sql` file. The course runs it and compares its rows with the expected rows.
+
+SQL on a local DuckDB database, for complete beginners. The learner writes one query per `.sql` file. The course runs it and compares its rows with the expected rows.
 
 - **Command:** `sql-learn`, installed in the course's `.venv`. From your shell, run it as `.venv/bin/sql-learn`. If `.venv` is missing, the learner has not installed the course yet: send them to "Start" in `README.md`.
 - **Stages and place:** `.venv/bin/sql-learn list`. `>>` marks the item the course is on. Its id is the first line of `progress.txt` after the warning (no file yet: the first item).
